@@ -1,6 +1,6 @@
 data/
 __pycache__/
 *.egg-info/
-# the slides (Quarto); their PDF is gfet_curation_slides.pdf
+# the slides (Quarto); their PDF is user_guide.pdf
 slides/
 .quarto/
