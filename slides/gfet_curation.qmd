@@ -1,0 +1,182 @@
+---
+title: "GFET curation"
+subtitle: "A local web app to load and curate GFET transfer curves"
+author: "Léa Kaufmann (& Claude"
+date: 2026-12-17
+date-format: "MMMM D, YYYY"
+format:
+  revealjs:
+    width: 1400
+    height: 900
+    slide-number: true
+    transition: none
+    auto-stretch: false
+    css: style.css
+---
+
+## The app {.center}
+
+```bash
+python3 curation_app.py
+```
+
+Opens <http://localhost:8765> in the browser. Two choices on the home page:
+
+![](images/home.png){width=40%}
+
+Example dataset: `data/` with 3 dates × 3 runs, one file per run, 16 channels per file
+→ **144 curves**.
+
+# 1. Curate a new dataset
+
+## Choose the data folder
+
+:::: {.columns}
+::: {.column width="62%"}
+![](images/new-step.png)
+:::
+::: {.column width="38%"}
+The JSON always goes **next to the data folder**, with the same name:
+
+```
+~/
+├── data/
+│   ├── 20261104/run1, run2, run3
+│   ├── 20261121/run1, run2, run3
+│   └── 20261209/run1, run2, run3
+└── data.json   ← created
+```
+
+The JSON starts with the path of its data folder:
+
+```json
+{"data_folder": "~/data",
+ "curves": [...]}
+```
+:::
+::::
+
+## Load: one plot per curve
+
+![](images/new-loaded.png){width=88%}
+
+Every curve starts **uncertain**. Solid line: forward sweep; dashed: backward sweep.
+
+## Mark each curve keep or remove
+
+![](images/new-marked.png){width=88%}
+
+The statuses are saved in the JSON on every page change (*Save and go on ›*).
+
+## Then check the kept and removed curves
+
+![](images/new-kept.png){width=80%}
+
+Each tab shows the curves that had that status when it was opened: send a wrong one back to
+*uncertain*, or to the other status.
+
+# 2. The JSON follows its data folder
+
+## Open an existing curated dataset
+
+:::: {.columns}
+::: {.column width="62%"}
+![](images/sync-step.png)
+:::
+::: {.column width="38%"}
+Since the curation, the data folder has changed:
+
+- `20261104/run1` **deleted**
+- `20261215/run1` **added** (new folder)
+- `20261121/run2/gfet_2.txt` **added** (new file)
+:::
+::::
+
+## On opening, the JSON is synced with its data folder
+
+![](images/sync-opened.png){width=82%}
+
+- What no longer exists in the data folder is **taken out** of the JSON.
+- What is new is **added as uncertain**.
+- The statuses of all the other curves are kept (here 20 kept, 4 removed); the JSON is saved at once.
+
+# 3. Curate a folder already curated
+
+## The same folder
+
+![](images/same.png){width=62%}
+
+*Load this folder* is blocked: the folder is never loaded twice.
+*Open this JSON* goes on with the curation where it was.
+
+## A subfolder of a curated folder
+
+![](images/child.png){width=62%}
+
+`data/20261104` is already part of `data.json`: it is blocked too, with a button to open the JSON
+that holds it.
+
+# 4. Curate a folder whose subfolders were curated
+
+## Subfolders curated before
+
+:::: {.columns}
+::: {.column width="62%"}
+![](images/parent-warn.png)
+:::
+::: {.column width="38%"}
+```
+data/
+├── 20261104/   curated → 20261104.json
+├── 20261121/   curated → 20261121.json
+├── 20261209/
+├── 20261104.json
+└── 20261121.json
+```
+
+The first click lists the JSON of the subfolders: the button becomes **Load and merge**.
+:::
+::::
+
+## Load and merge
+
+![](images/parent-merged.png){width=78%}
+
+- Each subfolder JSON is first **synced with its subfolder** (here `20261104/run3` deleted), and
+  the banner says so.
+- Their statuses go into `data.json` (here 16 kept, 3 removed); the other curves are uncertain.
+- The subfolder JSON files are then **deleted**: one JSON per dataset.
+
+# 5. Several curves on the same plot
+
+## Group by channel
+
+![](images/group-channel.png){width=88%}
+
+Check `channel`: one plot per device with all its runs, each curve in its own colour, with its own
+*keep* / *uncertain* / *remove* (the status stays per curve).
+
+## Same voltage sweep: a necessary condition
+
+![](images/group-sweep.png){width=55%}
+
+*gate voltage sweep* is always checked: curves go on the same plot only if they have the same
+number of points and forward and backward voltages within 1 mV at every point.
+The sweep of `20261209/run2` was stretched ×1.2 (−0.84 → 1.2 V): its curve of each device goes on
+**another plot** (1 curve), nothing is removed.
+
+## Group by channel and Date
+
+![](images/group-both.png){width=88%}
+
+One plot per device and per day: the 3 runs of a date on the same plot.
+
+## Summary
+
+| Situation | What the app does |
+|---|---|
+| New dataset | `data` → `data.json` next to it; every curve uncertain |
+| Open a JSON | synced with its data folder: deleted curves out, new ones uncertain |
+| Folder (or subfolder) already curated | Load blocked; *Open this JSON* |
+| Subfolders curated before | their JSON synced, merged into the new JSON, then deleted |
+| Same plot | by `channel` and/or `Date`, only for curves with the same voltage sweep |

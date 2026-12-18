@@ -1,0 +1,9 @@
+.reveal { font-size: 30px; }
+.reveal img { border: 1px solid #d0d7de; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08); }
+.reveal pre code { font-size: 22px; line-height: 1.35; }
+.reveal table { font-size: 26px; }
+/* the Claude logo inside the parentheses of the author, on the title slide: "(& Claude [logo])" */
+#title-slide .quarto-title-author-name::after {
+  content: ")"; padding-left: 1.4em;
+  background: url("images/claude-logo.png") left 0.12em center / 1.2em no-repeat;
+}
