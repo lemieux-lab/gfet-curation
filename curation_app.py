@@ -36,6 +36,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 PAGE_PATH = os.path.join(HERE, "gfet_curation", "app.html")
 DEFAULT_FOLDER = os.path.join(os.path.dirname(HERE), "data")  # proposed at start: ../data, next to the repository
 DEFAULT_PORT = 8765
+V_TOL = 1e-3  # V: two curves have the same voltage sweep when their grids differ by less than this at every point
 
 # Opens one of the system's dialogs in its own process (Tk must run on the main thread, and may be missing).
 # argv: "folder" or "json", then the initial folder
@@ -74,6 +75,32 @@ end run
 
 def is_json(path):
     return path.strip().lower().endswith(".json")
+
+
+def same_grid(V1, V2, v_tol=V_TOL):
+    """Same voltage grid: same number of points, every point-to-point difference < `v_tol` V."""
+    return len(V1) == len(V2) and all(abs(a - b) < v_tol for a, b in zip(V1, V2))
+
+
+def sweep_ids(entries):
+    """
+    Number of the voltage sweep of each curve, and the sweeps: two curves have the same sweep when their forward
+    grids are the same and their backward grids are the same (see `same_grid`). Curves can only go on the same plot
+    when they have the same sweep.
+    Returns ([sweep number of each curve], [dict(start, stop, n) of each sweep: first and last forward voltage, number
+    of points per sweep]).
+    """
+    sweeps, ids = [], []
+    for e in entries:
+        for k, s in enumerate(sweeps):
+            if same_grid(e["V_for"], s["V_for"]) and same_grid(e["V_back"], s["V_back"]):
+                ids.append(k)
+                break
+        else:
+            sweeps.append(e)
+            ids.append(len(sweeps) - 1)
+    return ids, [dict(start=s["V_for"][0] if s["V_for"] else None, stop=s["V_for"][-1] if s["V_for"] else None,
+                      n=len(s["V_for"])) for s in sweeps]
 
 
 def json_path_for(folder):
@@ -263,10 +290,11 @@ class Curation:
                     n_files=len({e["path"] for e in self.entries}))
 
     def ids(self, status):
-        """Curves whose status is `status`: their index and the fields to group them by (path, channel, header),
-        without their values."""
-        return [dict(id=i, path=e["path"], channel=e["channel"], header=e.get("header", {}))
-                for i, e in enumerate(self.entries) if e["status"] == status]
+        """Curves whose status is `status`: their index, the fields to group them by (path, channel, header) and the
+        number of their voltage sweep, without their values; and the sweeps (see `sweep_ids`)."""
+        sweep, sweeps = sweep_ids(self.entries)
+        return [dict(id=i, path=e["path"], channel=e["channel"], header=e.get("header", {}), sweep=sweep[i])
+                for i, e in enumerate(self.entries) if e["status"] == status], sweeps
 
     def get(self, ids):
         """The curves `ids`."""
@@ -363,7 +391,8 @@ def make_handler(curation, default_folder, verbose=False):
                     path = query.get("path", "")
                     self._send(dict(sub_jsons=subfolder_statuses(path)[1] if os.path.isdir(path) else []))
                 elif url.path == "/api/ids":
-                    self._send(dict(curves=curation.ids(query.get("status", "uncertain"))))
+                    curves, sweeps = curation.ids(query.get("status", "uncertain"))
+                    self._send(dict(curves=curves, sweeps=sweeps, v_tol=V_TOL))
                 else:
                     self.send_error(404)
             except (OSError, ValueError) as error:

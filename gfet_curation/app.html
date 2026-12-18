@@ -51,6 +51,8 @@
  .tabs .removed.on { border-color: var(--removed); }
  .nav { margin-top: 8px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
  .legend { color: var(--muted); font-size: 13px; }
+ .sweep-legend { margin-top: 8px; display: flex; align-items: center; gap: 6px; }
+ .sweep-legend svg + svg { margin-left: 12px; }
  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 10px; margin-top: 10px; }
  .tile { border: 3px solid var(--line); border-radius: 7px; padding: 6px; font-size: 12px; }
  .tile.kept { border-color: var(--kept); background: var(--kept-bg); }
@@ -63,7 +65,6 @@
  .fields > span { font-weight: 600; }
  .fields label { cursor: pointer; white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; }
  .fields input { width: 20px; height: 20px; margin: 0; cursor: pointer; }
- .fields label.single { color: var(--muted); }
  .tile .name small { color: var(--muted); font-weight: 400; }
  .tile.group { background: white; }
  .curve-row { display: flex; align-items: center; gap: 6px; padding: 2px 4px; border-radius: 4px; margin-top: 2px;
@@ -134,11 +135,14 @@
       <span id="pageInfo"></span>
       <button class="primary" id="next">Save and go on ›</button>
       <button id="other">‹ Home</button>
-      <span class="legend" id="plotLegend"></span>
     </div>
     <div class="fields" id="fields"></div>
     <div class="load-summary" id="loadSummary" hidden><span id="loadSummaryText"></span>
       <button id="loadSummaryClose" aria-label="Close">✕</button></div>
+    <div class="legend sweep-legend">
+      <svg width="28" height="8"><line x1="0" y1="4" x2="28" y2="4" stroke="currentColor" stroke-width="2"/></svg> forward sweep
+      <svg width="28" height="8"><line x1="0" y1="4" x2="28" y2="4" stroke="currentColor" stroke-width="2" stroke-dasharray="4 3"/></svg> backward sweep
+    </div>
     <div class="msg" id="curMsg"></div>
   </div>
   <div class="grid" id="grid"></div>
@@ -157,7 +161,7 @@ window.addEventListener("error", e => {
 window.addEventListener("unhandledrejection", e => showError(e.reason && e.reason.message || e.reason));
 const STATUSES = ["uncertain", "kept", "removed"];          // also the order of the curation phases
 const LABELS = {kept: "keep", uncertain: "uncertain", removed: "remove"};
-const HELP = {uncertain: "Mark each curve keep or remove; a curve left uncertain stays uncertain.",
+const HELP = {uncertain: "",
               kept: "Check the kept curves; send back to uncertain or remove the wrong ones.",
               removed: "Check the removed curves; send back to uncertain or keep the wrong ones."};
 const COLOR = "#0072B2";
@@ -372,31 +376,38 @@ let groupBy = JSON.parse(localStorage.getItem("groupBy") || "[]");  // remembere
 function plotsPerPage() { return groupBy.length ? 12 : PAGE_SIZE; }
 function nPages() { return Math.max(1, Math.ceil(cur.groups.length / plotsPerPage())); }
 
-// The groups of the curves of the phase: those with the same values of the checked fields, in the order of the curves
+// The plots of the curves of the phase: those with the same values of the checked fields AND the same voltage sweep
+// (a necessary condition), in the order of the curves. Each: {ids, sweep}
 function makeGroups() {
-  if (!groupBy.length) { cur.groups = cur.curves.map(c => [c.id]); return; }
-  const groups = new Map();
+  if (!groupBy.length) { cur.groups = cur.curves.map(c => ({ids: [c.id], sweep: c.sweep})); return; }
+  const byFields = new Map();
   for (const c of cur.curves) {
     const key = JSON.stringify(groupBy.map(f => fieldValue(c, f)));
-    if (!groups.has(key)) groups.set(key, []);
-    groups.get(key).push(c.id);
+    if (!byFields.has(key)) byFields.set(key, []);
+    byFields.get(key).push(c);
   }
-  cur.groups = [...groups.values()];
+  cur.groups = [];
+  for (const curves of byFields.values()) {
+    const bySweep = new Map();
+    for (const c of curves) {
+      if (!bySweep.has(c.sweep)) bySweep.set(c.sweep, []);
+      bySweep.get(c.sweep).push(c.id);
+    }
+    for (const [sweep, ids] of bySweep) cur.groups.push({ids, sweep});
+  }
 }
 
 // The checkboxes of the fields, with the number of different values of each among the curves of the phase
+const GROUP_FIELDS = ["channel", "header:Date"];  // the fields the curves can be grouped by
 function showFields() {
-  const fields = ["path", "channel", ...new Set(cur.curves.flatMap(c => Object.keys(c.header || {}).map(k => "header:" + k)))];
-  groupBy = groupBy.filter(f => fields.includes(f));
-  const count = Object.fromEntries(fields.map(f => [f, new Set(cur.curves.map(c => fieldValue(c, f))).size]));
-  // the fields with a single value cannot split the curves: shown last, faded
-  const box = f => `<label class="${count[f] > 1 ? "" : "single"}" title="${count[f]} different ` +
-    `value${count[f] > 1 ? "s" : ""}"><input type="checkbox" value="${esc(f)}"${groupBy.includes(f) ? " checked" : ""}> ` +
+  groupBy = groupBy.filter(f => GROUP_FIELDS.includes(f));
+  const box = f => `<label><input type="checkbox" value="${esc(f)}"${groupBy.includes(f) ? " checked" : ""}> ` +
     `${esc(fieldName(f))}</label>`;
   $("fields").innerHTML = "<span>Same plot for the curves with the same:</span>" +
-    fields.filter(f => count[f] > 1).map(box).join("") + fields.filter(f => count[f] <= 1).map(box).join("");
-  $("fields").querySelectorAll("input").forEach(box => box.onchange = () => go(async () => {
-    groupBy = [...$("fields").querySelectorAll("input:checked")].map(b => b.value);
+    '<label title="Always on: curves with another sweep go on another plot"><input type="checkbox" checked disabled> ' +
+    "gate voltage sweep</label>" + GROUP_FIELDS.map(box).join("");
+  $("fields").querySelectorAll("input:not([disabled])").forEach(box => box.onchange = () => go(async () => {
+    groupBy = [...$("fields").querySelectorAll("input:checked:not([disabled])")].map(b => b.value);
     localStorage.setItem("groupBy", JSON.stringify(groupBy));
     makeGroups(); await showPage(0);
   }));
@@ -419,7 +430,9 @@ async function go(action) {      // saves the page, then runs action(); a failed
 
 async function openPhase(phase) {  // the curves of a phase are fixed when it is opened
   cur.phase = phase;
-  cur.curves = (await api("/api/ids?status=" + phase)).curves;
+  const r = await api("/api/ids?status=" + phase);
+  cur.curves = r.curves; cur.sweeps = r.sweeps; cur.vTol = r.v_tol;
+  cur.curveById = Object.fromEntries(cur.curves.map(c => [c.id, c]));
   cur.ids = cur.curves.map(c => c.id);
   show("curation");
   showFields(); makeGroups();
@@ -429,7 +442,7 @@ async function openPhase(phase) {  // the curves of a phase are fixed when it is
 async function showPage(page) {
   cur.page = Math.min(Math.max(page, 0), nPages() - 1);
   const groups = cur.groups.slice(cur.page * plotsPerPage(), (cur.page + 1) * plotsPerPage());
-  const ids = groups.flat();
+  const ids = groups.flatMap(g => g.ids);
   cur.entries = ids.length ? (await api("/api/entries", {ids})).entries : [];
   const byId = Object.fromEntries(cur.entries.map(e => [e.id, e]));
   cur.choice = Object.fromEntries(cur.entries.map(e => [e.id, e.status]));
@@ -438,17 +451,14 @@ async function showPage(page) {
     `${s} (${state.counts[s]})</button>`).join("") + ` <span class="legend">${HELP[cur.phase]}</span>`;
   $("tabs").querySelectorAll("button").forEach(b => b.onclick = () => go(() => openPhase(b.dataset.s)));
   $("pageInfo").textContent = `Page ${cur.page + 1} / ${nPages()} of the ${cur.ids.length} curves ${cur.phase} ` +
-    `when this tab was opened` + (groupBy.length ? ` (${cur.groups.length} plots)` : "");
-  $("plotLegend").textContent = (groupBy.length ? `Same plot for the same ${groupBy.map(fieldName).join(" + ")}` :
-    "One plot per curve") + " · solid: forward sweep · dashed: backward sweep · statuses saved in the JSON on every " +
-    "page change";
+    `when this tab was opened`;
   $("prev").disabled = cur.page === 0;
   const later = STATUSES.slice(STATUSES.indexOf(cur.phase) + 1);
   const last = cur.page === nPages() - 1;
   $("next").textContent = !last ? "Save and go on ›" : later.length ? `Save and go to the ${later[0]} curves ›` : "Save";
-  cur.tiles = groups.map(g => g.map(id => byId[id]).filter(Boolean));
-  $("grid").innerHTML = cur.entries.length ? cur.tiles.map((es, k) => es.length > 1 || groupBy.length ?
-    groupTile(es, k) : tile(es[0])).join("") : `<p>No ${cur.phase} curve when this tab was opened.</p>`;
+  cur.tiles = groups.map(g => ({...g, es: g.ids.map(id => byId[id]).filter(Boolean)}));
+  $("grid").innerHTML = cur.entries.length ? cur.tiles.map((t, k) => t.es.length > 1 || groupBy.length ?
+    groupTile(t, k) : tile(t.es[0])).join("") : `<p>No ${cur.phase} curve when this tab was opened.</p>`;
   $("grid").querySelectorAll(".choices button").forEach(b => b.onclick = () => {
     const id = +b.dataset.id;
     cur.choice[id] = b.dataset.s;
@@ -456,7 +466,7 @@ async function showPage(page) {
     box.className = (box.classList.contains("curve-row") ? "curve-row " : "tile ") + b.dataset.s;
     box.querySelectorAll(".choices button").forEach(x => x.classList.toggle("on", x === b));
     const t = b.closest(".tile");
-    if (t.dataset.group !== undefined) t.querySelector(".plot").innerHTML = groupPlot(cur.tiles[+t.dataset.group]);
+    if (t.dataset.group !== undefined) t.querySelector(".plot").innerHTML = groupPlot(cur.tiles[+t.dataset.group].es);
   });
   window.scrollTo(0, 0);
 }
@@ -482,7 +492,8 @@ function groupPlot(es) {
   return plot(es.map((e, k) => ({e, color: PALETTE[k % PALETTE.length], faded: cur.choice[e.id] === "removed"})));
 }
 
-function groupTile(es, k) {  // the curves that share the values of the checked fields
+function groupTile(t, k) {  // the curves that share the values of the checked fields, and the same voltage sweep
+  const es = t.es;
   const title = groupBy.map(f => `${esc(fieldName(f))}: ${esc(fieldValue(es[0], f))}`).join(" · ");
   // what tells the curves of the group apart: path and channel, without the checked ones
   const label = e => ["path", "channel"].filter(f => !groupBy.includes(f)).map(f => e[f]).join(" · ") ||
