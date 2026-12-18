@@ -1,7 +1,6 @@
 data/
 __pycache__/
 *.egg-info/
-# rendered slides: quarto render slides/gfet_curation.qmd
-slides/*.html
-slides/*_files/
+# the slides (Quarto); their PDF is gfet_curation_slides.pdf
+slides/
 .quarto/
