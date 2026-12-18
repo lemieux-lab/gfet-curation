@@ -9,6 +9,9 @@ description = "Load the GFET transfer curves of a folder into JSON and curate th
 requires-python = ">=3.10"
 dependencies = []
 
+[project.optional-dependencies]
+model = ["numpy", "scikit-learn"]  # only to sort the curves with a model
+
 [tool.setuptools]
 packages = ["gfet_curation"]
 

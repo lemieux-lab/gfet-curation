@@ -19,6 +19,9 @@
  button:disabled { opacity: .5; cursor: default; }
  .msg { color: var(--muted); margin: 8px 0; min-height: 1.2em; }
  .msg.error { color: var(--removed); }
+ .msg.saved { color: var(--kept); font-weight: 600; }
+ #curMsg { margin-bottom: 16px; }
+ #curMsg:empty { min-height: 0; margin: 0 0 12px; }
  /* Shown while the system dialog is open: it takes a few seconds to come up, and may open behind the browser */
  .dialog-notice { display: flex; align-items: center; gap: 14px; margin: 10px 0; padding: 14px 18px;
                   background: #1f5fa8; color: white; border-radius: 8px; font-size: 17px; font-weight: 600;
@@ -95,6 +98,21 @@
  .legend.warn-hint li .change { font-weight: 400; color: #1d2125; margin-top: 2px; }
  .load-summary ul { margin: 2px 0 0; padding-left: 22px; font-size: 14px; }
  .load-summary button { padding: 0 8px; border: none; background: none; font-size: 16px; color: var(--muted); }
+ /* Curating with a model */
+ .model-panel { margin-top: 8px; padding: 10px 14px; border: 2px solid #6a3d9a; border-radius: 8px; background: #f5f0fa;
+                font-size: 14px; }
+ .model-panel h3 { margin: 0 0 4px; font-size: 16px; }
+ .model-panel ul { margin: 4px 0; padding-left: 22px; }
+ .model-panel li button { padding: 0 6px; margin-left: 6px; font-size: 12px; }
+ .by-model { display: inline-block; margin-left: 6px; padding: 0 5px; border-radius: 3px; background: #6a3d9a;
+             color: white; font-size: 11px; font-weight: 600; white-space: nowrap; }
+ /* Step 2 of a new dataset: the share of the channels shown */
+ #share { max-width: 820px; }
+ #share input { flex: none; min-width: 0; width: 90px; font: inherit; font-size: 16px; padding: 5px 8px; margin: 0 6px; }
+ button.create-json { background: var(--kept); border-color: var(--kept); color: white; font-weight: 600; }
+ button.create-json:hover { background: #22602a; }
+ button.run-model { background: #6a3d9a; border-color: #6a3d9a; color: white; font-weight: 600; }
+ button.run-model:hover { background: #55307c; }
  [hidden] { display: none !important; }
 </style></head>
 <body>
@@ -122,9 +140,25 @@
   <p class="legend" id="jsonHint"></p>
   <button class="primary" id="openCurated" hidden>Open this JSON</button>
   <div class="row"><button class="primary" id="openBtn"></button>
-    <button id="toCuration" hidden>Go to the curation</button>
+    <button id="toCuration" hidden>Go on ›</button>
     <button id="homeBtn">‹ Back</button></div>
   <div class="msg" id="loadMsg"></div>
+</section>
+
+<section id="share" hidden>
+  <h2>Train a model?</h2>
+  <p id="shareLoaded"></p>
+  <p>To curate fewer curves by hand, only a share of the channels of each file, drawn at random, is shown. You curate
+    them, then run the model to curate the others. You can then check the model's proposals.</p>
+  <div class="row"><button class="primary" id="shareYes">Yes</button>
+    <button id="shareNo">No, I will do all the curation manually</button></div>
+  <div id="shareChoice" hidden>
+    <div class="row" style="align-items: center"><label>Show<input type="number" id="sharePercent" min="20" max="99"
+      step="1">% of the channels of each file</label></div>
+    <p class="legend">Between 20 and 99 %.</p>
+    <div class="row"><button class="primary" id="shareBtn">Start the curation</button></div>
+  </div>
+  <div class="msg" id="shareMsg"></div>
 </section>
 
 <section id="curation" hidden>
@@ -134,16 +168,32 @@
       <button id="prev">‹ Previous</button>
       <span id="pageInfo"></span>
       <button class="primary" id="next">Save and go on ›</button>
+      <button class="create-json" id="createJson" hidden>Create JSON</button>
       <button id="other">‹ Home</button>
+      <button class="run-model" id="runModel" hidden>Run model</button>
+      <button id="modelBtn">Curate with a model…</button>
+      <button id="showAll" hidden></button>
     </div>
-    <div class="fields" id="fields"></div>
+    <div class="model-panel" id="modelPanel" hidden>
+      <h3>Curate with a model</h3>
+      <div class="legend">A model learns from the curves curated by hand (kept or removed) and curates all the other
+        curves: the uncertain ones, and those it curated before. The curves curated by hand are never changed.</div>
+      <div id="modelExamples"></div>
+      <div class="row"><input id="modelPath" spellcheck="false" placeholder="Path of another curated JSON"
+        aria-label="Path of another curated JSON"><button id="modelAdd">Add</button>
+        <button id="modelPick">Browse JSON…</button></div>
+      <div class="row"><button class="primary" id="modelRun">Curate the curves with the model</button>
+        <button id="modelUndo">Send the curves curated by the model back to uncertain</button></div>
+      <div class="msg" id="modelMsg"></div>
+    </div>
     <div class="load-summary" id="loadSummary" hidden><span id="loadSummaryText"></span>
       <button id="loadSummaryClose" aria-label="Close">✕</button></div>
+    <div class="msg" id="curMsg"></div>
+    <div class="fields" id="fields"></div>
     <div class="legend sweep-legend">
       <svg width="28" height="8"><line x1="0" y1="4" x2="28" y2="4" stroke="currentColor" stroke-width="2"/></svg> forward sweep
       <svg width="28" height="8"><line x1="0" y1="4" x2="28" y2="4" stroke="currentColor" stroke-width="2" stroke-dasharray="4 3"/></svg> backward sweep
     </div>
-    <div class="msg" id="curMsg"></div>
   </div>
   <div class="grid" id="grid"></div>
 </section>
@@ -164,6 +214,8 @@ const LABELS = {kept: "keep", uncertain: "uncertain", removed: "remove"};
 const HELP = {uncertain: "",
               kept: "Check the kept curves; send back to uncertain or remove the wrong ones.",
               removed: "Check the removed curves; send back to uncertain or keep the wrong ones."};
+const MODEL_HELP = " The curves curated by the model come first, the least sure first: a click on keep or remove " +
+                   "confirms or corrects one.";
 const COLOR = "#0072B2";
 const PAGE_SIZE = 24;
 const $ = id => document.getElementById(id);
@@ -178,13 +230,15 @@ async function api(path, body) {
 }
 
 let state = null;                    // folder, json_path, counts (curves per status), n_entries, ...
-const cur = {phase: "uncertain", curves: [], ids: [], groups: [], tiles: [], page: 0, entries: [], choice: {}};
+const cur = {phase: "uncertain", curves: [], ids: [], groups: [], tiles: [], page: 0, entries: [], choice: {},
+             clicked: new Set()};
 
 const isJson = p => p.trim().toLowerCase().endsWith(".json");
 
 function showInfo() {
   $("info").textContent = !(state && state.json_path) ? "" :
-    (state.folder ? `Data: ${state.folder} → ` : "") + `JSON: ${state.json_path} · ${state.n_entries} curves`;
+    (state.folder ? `Data: ${state.folder} → ` : "") + `JSON: ${state.json_path}` +
+    `${state.created === false ? " (not created yet)" : ""} · ${state.n_entries} curves`;
 }
 
 /* ---------- Home: two choices, each with its own screen ---------- */
@@ -201,7 +255,7 @@ const STEPS = {
 let step = "data";
 const dirname = p => p.replace(/[\\/]+$/, "").replace(/[\\/][^\\/]*$/, "") || "/";
 
-function show(id) { for (const s of ["home", "load", "curation"]) $(s).hidden = s !== id; window.scrollTo(0, 0); }
+function show(id) { for (const s of ["home", "load", "share", "curation"]) $(s).hidden = s !== id; window.scrollTo(0, 0); }
 function showHome() { show("home"); $("loadSummary").hidden = true; }
 $("loadSummaryClose").onclick = () => { $("loadSummary").hidden = true; };
 
@@ -268,7 +322,7 @@ $("pick").onclick = async () => {
   } catch (e) { $("loadMsg").textContent = e.message; $("loadMsg").className = "msg error"; }
   $("pick").disabled = false; $("dialogNotice").hidden = true;
 };
-$("toCuration").onclick = () => openPhase("uncertain");
+$("toCuration").onclick = () => showShare();
 // Subfolders curated before: their JSON files are listed first, and merged only on a second click
 let mergeConfirmed = null;  // the folder whose merge was confirmed
 $("openBtn").onclick = async () => {
@@ -330,6 +384,46 @@ function checkHtml(r) {
   return out;
 }
 
+/* ---------- Step 2 of a new dataset: show only a share of the channels of each file ---------- */
+let loadedHtml = "";
+// In the summary of a new dataset: is its JSON created yet?
+const jsonNoteHtml = () => state.created === false ?
+  `<b>The JSON is not created yet:</b> click <b>Create JSON</b> to create ${esc(state.json_path)} with what you ` +
+  "curated so far." : `<b>Created ${esc(state.json_path)}:</b> the curation is saved in it.`;
+function showShare() {
+  $("shareLoaded").textContent = `Loaded ${state.n_entries} curves from ${state.n_files} files.`;
+  $("sharePercent").value = ""; $("shareMsg").textContent = ""; $("shareChoice").hidden = true;
+  $("shareYes").classList.add("primary"); $("shareBtn").disabled = $("shareNo").disabled = false;
+  show("share");
+}
+$("shareYes").onclick = () => { $("shareChoice").hidden = false; $("sharePercent").focus(); };
+$("shareNo").onclick = () => startCuration("");  // all the channels shown
+$("shareBtn").onclick = () => {
+  const p = $("sharePercent").value.trim();
+  if (!(p && +p >= 20 && +p <= 99)) {
+    $("shareMsg").className = "msg error"; $("shareMsg").textContent = "Choose a share between 20 and 99 %.";
+    return;
+  }
+  startCuration(p);
+};
+$("sharePercent").addEventListener("keydown", e => { if (e.key === "Enter") $("shareBtn").click(); });
+async function startCuration(p) {  // p: the share of the channels shown ("": all)
+  $("shareBtn").disabled = $("shareNo").disabled = true;
+  try {
+    let shareHtml = "";
+    if (p) {
+      const r = await api("/api/show_percent", {percent: +p});
+      state = {...state, ...r};
+      shareHtml = `<div class="change"><b>${p}% of the channels of each file are shown</b> (drawn at random); the ` +
+        `other ${r.hidden} curves are hidden. Curate the curves shown, then run the model (<b>Run model</b>): it curates the hidden ` +
+        "ones from them.</div>";
+    }
+    await openPhase("uncertain");
+    $("loadSummaryText").innerHTML = loadedHtml + shareHtml; $("loadSummary").hidden = false;
+  } catch (e) { $("shareMsg").className = "msg error"; $("shareMsg").textContent = e.message; }
+  $("shareBtn").disabled = $("shareNo").disabled = false;
+}
+
 async function load(path) {
   $("openBtn").disabled = true;
   $("loadMsg").className = "msg"; $("loadMsg").textContent = step === "json" ? "Opening…" : "Loading…";
@@ -343,23 +437,23 @@ async function load(path) {
       setPath($("path").value);
       return;
     }
-    let msg = step === "data" ? `Loaded ${r.n_entries} curves from ${r.n_files} files into ${r.json_path}.` :
+    let msg = step === "data" ? `Loaded ${r.n_entries} curves from ${r.n_files} files.` :
       `Opened ${r.json_path}: ${r.n_entries} curves from ${r.n_files} files.`;
     let mergedHtml = "";
     if (r.merged.length) {  // short: which JSON files were merged, and only those updated with what changed
       mergedHtml = `<div class="change">Merged the JSON of ${r.merged.length} subfolder` +
-        `${r.merged.length > 1 ? "s" : ""} curated before, then deleted.</div>` +
+        `${r.merged.length > 1 ? "s" : ""} curated before: deleted when the JSON is created.</div>` +
         r.merged.filter(s => s.updated).map(s => `<div class="change"><span class="updated">⚠ ${esc(s.json)} ` +
           `updated:</span>${changesHtml(s, true) || " the content of some files changed."}</div>`).join("");
     }
     if (errors.length) msg += ` ${errors.length} files could not be read (skipped):`;
     $("loadMsg").innerHTML = esc(msg) + (errors.length ? "<div class='errors'>" +
       errors.map(([p, m]) => `${esc(p)}: ${esc(m)}`).join("<br>") + "</div>" : "");
+    // then step 2: the share of the channels shown; the summary stays at the top of the curation until it is closed
+    // where the JSON stands, updated by Create JSON (see jsonNoteHtml)
+    loadedHtml = esc(msg) + ` <span id="jsonNote">${jsonNoteHtml()}</span>` + mergedHtml;
     if (errors.length) $("toCuration").hidden = false;  // let the errors be read first
-    else {  // the summary stays at the top of the curation until it is closed, so that it can be read
-      await openPhase("uncertain");
-      $("loadSummaryText").innerHTML = esc(msg) + mergedHtml; $("loadSummary").hidden = false;
-    }
+    else showShare();
   } catch (e) { $("loadMsg").className = "msg error"; $("loadMsg").textContent = e.message; }
   setPath($("path").value);  // enables the button again when the path allows it
 }
@@ -368,8 +462,8 @@ async function load(path) {
 // Colours of the curves of a plot (forward sweep solid, backward dashed, same colour)
 const PALETTE = ["#0072B2", "#D55E00", "#009E73", "#CC79A7", "#E69F00", "#56B4E9", "#000000", "#882255", "#44AA99",
                  "#332288", "#999933", "#AA4499", "#117733", "#888888", "#6699CC", "#DDAA33"];
-// The fields a curve can be grouped by: "path", "channel", or "header:<key>"
-const fieldValue = (c, f) => f.startsWith("header:") ? (c.header || {})[f.slice(7)] ?? "" : c[f];
+// The fields a curve can be grouped by: "Path", "Channel", or "header:<key>" (a key of its Header)
+const fieldValue = (c, f) => f.startsWith("header:") ? (c.Header || {})[f.slice(7)] ?? "" : c[f];
 const fieldName = f => f.startsWith("header:") ? f.slice(7) : f;
 let groupBy = JSON.parse(localStorage.getItem("groupBy") || "[]");  // remembered in this browser
 
@@ -398,14 +492,17 @@ function makeGroups() {
 }
 
 // The checkboxes of the fields, with the number of different values of each among the curves of the phase
-const GROUP_FIELDS = ["channel", "header:Date"];  // the fields the curves can be grouped by
+// the fields the curves can be grouped by; a field of the Header only when some curves of the tab have it (e.g.
+// PBS_concentration and Soaking_time, in JSON files not made by this app)
+const GROUP_FIELDS = ["Channel", "header:Date", "header:PBS_concentration", "header:Soaking_time"];
 function showFields() {
-  groupBy = groupBy.filter(f => GROUP_FIELDS.includes(f));
+  const fields = GROUP_FIELDS.filter(f => !f.startsWith("header:") || cur.curves.some(c => f.slice(7) in (c.Header || {})));
+  groupBy = groupBy.filter(f => fields.includes(f));
   const box = f => `<label><input type="checkbox" value="${esc(f)}"${groupBy.includes(f) ? " checked" : ""}> ` +
     `${esc(fieldName(f))}</label>`;
   $("fields").innerHTML = "<span>Same plot for the curves with the same:</span>" +
     '<label title="Always on: curves with another sweep go on another plot"><input type="checkbox" checked disabled> ' +
-    "gate voltage sweep</label>" + GROUP_FIELDS.map(box).join("");
+    "Gate voltage sweep</label>" + fields.map(box).join("");
   $("fields").querySelectorAll("input:not([disabled])").forEach(box => box.onchange = () => go(async () => {
     groupBy = [...$("fields").querySelectorAll("input:checked:not([disabled])")].map(b => b.value);
     localStorage.setItem("groupBy", JSON.stringify(groupBy));
@@ -413,25 +510,38 @@ function showFields() {
   }));
 }
 
+// A curve whose status was clicked: chosen by hand, even when the click confirms the status the model gave it
+const touched = e => cur.choice[e.id] !== e.Status || (e.Curated_by === "model" && cur.clicked.has(e.id));
 async function saveChoices() {
   const statuses = {};
-  for (const e of cur.entries) if (cur.choice[e.id] !== e.status) statuses[e.id] = cur.choice[e.id];
+  for (const e of cur.entries) if (touched(e)) statuses[e.id] = cur.choice[e.id];
   if (!Object.keys(statuses).length) return 0;
   const r = await api("/api/status", {statuses});
-  for (const e of cur.entries) e.status = cur.choice[e.id];
-  state.counts = r.counts;
+  for (const e of cur.entries) if (e.id in statuses) { e.Status = cur.choice[e.id]; delete e.Curated_by; }
+  cur.clicked.clear();
+  state.counts = r.counts; state.by_model = r.by_model; state.n_hidden = r.n_hidden; state.can_model = r.can_model;
   return r.changed;
 }
 
 async function go(action) {      // saves the page, then runs action(); a failed save stays on the page
-  try { const n = await saveChoices(); await action(); if (n) $("curMsg").textContent = `${n} curves changed status (saved).`; }
+  try {
+    const n = await saveChoices(); await action();
+    if (n) $("curMsg").className = state.created === false ? "msg" : "msg saved";
+    if (n) $("curMsg").textContent = `${n} ${n === 1 ? "curve" : "curves"} changed status ` +
+      (state.created === false ? "(not saved yet: click Create JSON to save the curation)." :
+        `(saved): JSON updated, ${state.json_path}.`);
+  }
   catch (e) { $("curMsg").className = "msg error"; $("curMsg").textContent = "Not saved: " + e.message; }
 }
 
 async function openPhase(phase) {  // the curves of a phase are fixed when it is opened
   cur.phase = phase;
   const r = await api("/api/ids?status=" + phase);
-  cur.curves = r.curves; cur.sweeps = r.sweeps; cur.vTol = r.v_tol;
+  // the curves curated by the model first, the least sure first; then the others, in their order
+  const sureness = c => c.Confidence ?? 2;
+  cur.curves = r.curves.map((c, k) => [c, k]).sort((a, b) => sureness(a[0]) - sureness(b[0]) || a[1] - b[1])
+    .map(([c]) => c);
+  cur.sweeps = r.sweeps; cur.vTol = r.v_tol;
   cur.curveById = Object.fromEntries(cur.curves.map(c => [c.id, c]));
   cur.ids = cur.curves.map(c => c.id);
   show("curation");
@@ -445,10 +555,21 @@ async function showPage(page) {
   const ids = groups.flatMap(g => g.ids);
   cur.entries = ids.length ? (await api("/api/entries", {ids})).entries : [];
   const byId = Object.fromEntries(cur.entries.map(e => [e.id, e]));
-  cur.choice = Object.fromEntries(cur.entries.map(e => [e.id, e.status]));
+  cur.choice = Object.fromEntries(cur.entries.map(e => [e.id, e.Status])); cur.clicked.clear();
   $("curMsg").className = "msg"; $("curMsg").textContent = "";
+  const byModel = state.by_model || {};
   $("tabs").innerHTML = STATUSES.map(s => `<button class="${s}${s === cur.phase ? " on" : ""}" data-s="${s}">` +
-    `${s} (${state.counts[s]})</button>`).join("") + ` <span class="legend">${HELP[cur.phase]}</span>`;
+    `${s} (${state.counts[s]}${byModel[s] ? ` · ${byModel[s]} by the model` : ""})</button>`).join("") +
+    ` <span class="legend">${!state.n_hidden ? "" : state.can_model ? `${state.n_hidden} curves hidden, left to the ` +
+      "model. " : `${state.n_hidden} curves hidden: the model only runs when the JSON is created, show them to curate ` +
+      "them by hand. "}` +
+    `${HELP[cur.phase]}${byModel[cur.phase] ? MODEL_HELP : ""}</span>`;
+  // the model: only in the session where the JSON was created
+  $("modelBtn").hidden = !state.can_model; if (!state.can_model) $("modelPanel").hidden = true;
+  $("runModel").hidden = !state.can_model || !state.n_hidden;
+  $("showAll").hidden = !state.n_hidden;
+  $("createJson").hidden = state.created !== false;
+  $("showAll").textContent = `Show the ${state.n_hidden} hidden curves`;
   $("tabs").querySelectorAll("button").forEach(b => b.onclick = () => go(() => openPhase(b.dataset.s)));
   $("pageInfo").textContent = `Page ${cur.page + 1} / ${nPages()} of the ${cur.ids.length} curves ${cur.phase} ` +
     `when this tab was opened`;
@@ -461,10 +582,11 @@ async function showPage(page) {
     groupTile(t, k) : tile(t.es[0])).join("") : `<p>No ${cur.phase} curve when this tab was opened.</p>`;
   $("grid").querySelectorAll(".choices button").forEach(b => b.onclick = () => {
     const id = +b.dataset.id;
-    cur.choice[id] = b.dataset.s;
+    cur.choice[id] = b.dataset.s; cur.clicked.add(id);
     const box = b.closest(".curve-row") || b.closest(".tile");
     box.className = (box.classList.contains("curve-row") ? "curve-row " : "tile ") + b.dataset.s;
     box.querySelectorAll(".choices button").forEach(x => x.classList.toggle("on", x === b));
+    box.querySelectorAll(`.by-model[data-id="${id}"]`).forEach(x => x.remove());  // now chosen by hand
     const t = b.closest(".tile");
     if (t.dataset.group !== undefined) t.querySelector(".plot").innerHTML = groupPlot(cur.tiles[+t.dataset.group].es);
   });
@@ -476,13 +598,17 @@ function choicesHtml(e) {
     `${cur.choice[e.id] === s ? " on" : ""}" data-id="${e.id}" data-s="${s}">${LABELS[s]}</button>`).join("") + "</div>";
 }
 
+// The mark of a curve curated by the model, with its confidence
+const modelMark = e => e.Curated_by !== "model" ? "" : `<span class="by-model" data-id="${e.id}" ` +
+  `title="Curated by the model, ${Math.round(e.Confidence * 100)}% sure">model ${Math.round(e.Confidence * 100)}%</span>`;
+
 function headerTable(e) {
-  return "<table>" + Object.entries(e.header).map(([k, v]) => `<tr><td>${esc(k)}</td><td>${esc(v)}</td></tr>`).join("") +
+  return "<table>" + Object.entries(e.Header).map(([k, v]) => `<tr><td>${esc(k)}</td><td>${esc(v)}</td></tr>`).join("") +
     "</table>";
 }
 
 function tile(e) {  // one curve
-  return `<div class="tile ${e.status}"><div class="name">${esc(e.path)} · ${esc(e.channel)}</div>` +
+  return `<div class="tile ${e.Status}"><div class="name">${esc(e.Path)} · ${esc(e.Channel)}${modelMark(e)}</div>` +
     `${choicesHtml(e)}${plot([{e, color: COLOR}])}` +
     `<details><summary>File header</summary>${headerTable(e)}</details></div>`;
 }
@@ -496,11 +622,12 @@ function groupTile(t, k) {  // the curves that share the values of the checked f
   const es = t.es;
   const title = groupBy.map(f => `${esc(fieldName(f))}: ${esc(fieldValue(es[0], f))}`).join(" · ");
   // what tells the curves of the group apart: path and channel, without the checked ones
-  const label = e => ["path", "channel"].filter(f => !groupBy.includes(f)).map(f => e[f]).join(" · ") ||
-    `${e.path} · ${e.channel}`;
+  const label = e => ["Path", "Channel"].filter(f => !groupBy.includes(f)).map(f => e[f]).join(" · ") ||
+    `${e.Path} · ${e.Channel}`;
   const rows = es.map((e, j) => `<div class="curve-row ${cur.choice[e.id]}">` +
     `<span class="swatch" style="background:${PALETTE[j % PALETTE.length]}"></span>` +
-    `<span class="curve-name" title="${esc(e.path)} · ${esc(e.channel)}">${esc(label(e))}</span>${choicesHtml(e)}</div>`).join("");
+    `<span class="curve-name" title="${esc(e.Path)} · ${esc(e.Channel)}">${esc(label(e))}</span>${modelMark(e)}` +
+    `${choicesHtml(e)}</div>`).join("");
   return `<div class="tile group" data-group="${k}"><div class="name">${title} <small>(${es.length} curve` +
     `${es.length > 1 ? "s" : ""})</small></div><div class="plot">${groupPlot(es)}</div>${rows}` +
     `<details><summary>File header (first curve)</summary>${headerTable(es[0])}</details></div>`;
@@ -513,9 +640,106 @@ $("next").onclick = () => go(async () => {
   else if (later.length) await openPhase(later[0]);
   else { await showPage(cur.page); $("curMsg").textContent = "All tabs checked: the curation pass is done."; }
 });
-$("other").onclick = () => go(async () => showHome());
+// A new dataset is curated in memory until Create JSON: leaving loses what was curated
+const curatedNotSaved = () => state && state.created === false &&
+  (state.counts.kept + state.counts.removed > 0 || cur.entries.some(touched));
+$("other").onclick = () => {
+  if (curatedNotSaved() && !confirm("The JSON is not created: the curation done so far will be lost. Go back anyway?"))
+    return;
+  go(async () => showHome());
+};
 window.addEventListener("beforeunload", e => {
-  if (cur.entries.some(x => cur.choice[x.id] !== x.status)) { e.preventDefault(); e.returnValue = ""; }
+  if (cur.entries.some(touched) || curatedNotSaved()) { e.preventDefault(); e.returnValue = ""; }
+});
+$("createJson").onclick = async () => {
+  $("createJson").disabled = true;
+  try {
+    await saveChoices();
+    const r = await api("/api/create_json", {});
+    state = {...state, ...r}; showInfo();
+    await showPage(cur.page);
+    if ($("jsonNote")) $("jsonNote").innerHTML = jsonNoteHtml();
+    $("curMsg").className = "msg";
+    const inBanner = $("jsonNote") && !$("loadSummary").hidden;  // the summary at the top says it already
+    $("curMsg").textContent = (inBanner ? "" : `Created ${r.json_path}: the curation is saved in it from now on.`) +
+      (r.deleted.length ? ` The JSON of the subfolders merged were deleted: ${r.deleted.join(", ")}.` : "");
+  } catch (e) { $("curMsg").className = "msg error"; $("curMsg").textContent = "JSON not created: " + e.message; }
+  $("createJson").disabled = false;
+};
+
+/* ---------- Curating with a model, trained on the curves curated by hand of this JSON and of other JSON files ---------- */
+let modelJsons = JSON.parse(localStorage.getItem("modelJsons") || "[]");  // the other JSON files, remembered
+function modelMsg(text, error = false) { $("modelMsg").textContent = text; $("modelMsg").className = error ? "msg error" : "msg"; }
+function showModelExamples() {
+  const by = state.by_model || {}, hand = s => state.counts[s] - (by[s] || 0);
+  $("modelExamples").innerHTML = `<div style="margin-top:6px">Examples: the curves curated by hand of <b>this ` +
+    `dataset</b> (${hand("kept")} kept, ${hand("removed")} removed)` + (modelJsons.length ? ", and of:" : ".") +
+    "</div>" + (modelJsons.length ? "<ul>" + modelJsons.map((p, k) => `<li>${esc(p)}<button data-k="${k}" ` +
+    `title="Do not use this JSON">✕</button></li>`).join("") + "</ul>" : "");
+  $("modelExamples").querySelectorAll("button").forEach(b => b.onclick = () => {
+    modelJsons.splice(+b.dataset.k, 1); localStorage.setItem("modelJsons", JSON.stringify(modelJsons));
+    showModelExamples();
+  });
+}
+function addModelJson(p) {
+  p = p.trim();
+  if (!p) return;
+  if (!isJson(p)) return modelMsg("Choose a .json file of a curated dataset.", true);
+  if (p === state.json_path) return modelMsg("This is the JSON of this dataset: its curves are already used.", true);
+  if (!modelJsons.includes(p)) modelJsons.push(p);
+  localStorage.setItem("modelJsons", JSON.stringify(modelJsons));
+  $("modelPath").value = ""; modelMsg(""); showModelExamples();
+}
+$("modelBtn").onclick = () => { $("modelPanel").hidden = !$("modelPanel").hidden; modelMsg(""); showModelExamples(); };
+$("modelAdd").onclick = () => addModelJson($("modelPath").value);
+$("modelPath").addEventListener("keydown", e => { if (e.key === "Enter") addModelJson($("modelPath").value); });
+$("modelPick").onclick = async () => {
+  $("modelPick").disabled = true;
+  modelMsg("Opening the system dialog… It can take a few seconds, and may open behind this window.");
+  try {
+    const r = await api("/api/pick", {kind: "json", initial: dirname(state.json_path || "")});
+    modelMsg(""); if (r.path) addModelJson(r.path);
+  } catch (e) { modelMsg(e.message + " Or type the path of the JSON.", true); }
+  $("modelPick").disabled = false;
+};
+const pct = x => `${Math.round(x * 100)}%`;
+async function runModel(showError) {
+  $("modelRun").disabled = $("runModel").disabled = true;
+  modelMsg("Training the model and curating the curves…"); $("curMsg").className = "msg";
+  $("curMsg").textContent = "Training the model and curating the curves…";
+  try {
+    const r = await api("/api/model_sort", {jsons: modelJsons});
+    state = {...state, ...r};
+    const examples = r.examples.map(x => `${esc(x.json)}: ${x.kept} kept, ${x.removed} removed`);
+    await openPhase(r.kept ? "kept" : "removed");
+    $("loadSummaryText").innerHTML = `<b>The model curated ${r.kept + r.removed} curves: ${r.kept} kept, ` +
+      `${r.removed} removed${r.hidden ? `, of which ${r.hidden} hidden before, now shown to be checked` : ""}.</b> ` +
+      `Learnt from the curves curated by hand of:${htmlList(examples)}` +
+      (r.accuracy === null ? "Too few examples to estimate how often it is right (at least 3 kept and 3 removed)." :
+        `It is right about ${pct(r.accuracy)} of the time on the examples (cross-validation: trained on some, ` +
+        "checked on the others).") +
+      " Check its curves in the kept and removed tabs, marked <span class='by-model'>model</span> with how sure it " +
+      "is, the least sure first: a click on keep or remove confirms or corrects one.";
+    $("loadSummary").hidden = false; $("modelPanel").hidden = true; $("curMsg").textContent = "";
+  } catch (e) { modelMsg(""); $("curMsg").textContent = ""; showError(e.message); }
+  $("modelRun").disabled = $("runModel").disabled = false;
+}
+$("modelRun").onclick = () => go(() => runModel(m => modelMsg(m, true)));
+$("runModel").onclick = () => go(() => runModel(m => { $("curMsg").className = "msg error"; $("curMsg").textContent = m; }));
+$("showAll").onclick = () => go(async () => {
+  const r = await api("/api/show_all", {});
+  state = {...state, ...r};
+  await openPhase("uncertain");
+  $("curMsg").textContent = `${r.shown} hidden curves are now shown, uncertain (or as the model curated them).`;
+});
+$("modelUndo").onclick = () => go(async () => {
+  try {
+    const r = await api("/api/model_undo", {});
+    state = {...state, ...r};
+    await openPhase("uncertain");
+    $("modelPanel").hidden = false; showModelExamples();
+    modelMsg(`${r.undone} curves curated by the model sent back to uncertain.`);
+  } catch (e) { modelMsg(e.message, true); }
 });
 
 /* ---------- Plot of curves (SVG): forward sweep solid, backward dashed, current in µA ---------- */

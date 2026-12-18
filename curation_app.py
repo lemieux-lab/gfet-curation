@@ -3,9 +3,9 @@ GFET curation app: a local page, opened in the browser, for now made for macOS o
 
 1. Curate a new dataset: choose a data folder, e.g. somewhere/data. Every data file of the folder and of all its
    subfolders is loaded into one JSON file, always next to the folder and with its name: somewhere/data.json. It starts with the path of the data folder
-   ("data_folder"), then holds the curves ("curves"), one entry per curve (file × channel): path (relative to the
-   folder), header (the "key:value" items of the first two lines), channel (without spaces: "ai5 -B2" → "ai5-B2"),
-   V_for, V_back, I_for, I_back, and status.
+   ("Data_folder"), then holds the curves ("Curves"), one entry per curve (file × channel): Path (relative to the
+   folder), Header (the "key:value" items of the first two lines), Channel (without spaces: "ai5 -B2" → "ai5-B2"),
+   V_for, V_back, I_for, I_back, and Status. Every field starts with a capital.
    A folder already curated (its JSON exists), or a subfolder of one, cannot be loaded: open its JSON instead.
    A folder whose subfolders were curated on their own before: the statuses of their JSON files are taken over into
    the JSON of the folder, then those JSON files are deleted.
@@ -15,13 +15,18 @@ GFET curation app: a local page, opened in the browser, for now made for macOS o
 2. Curate the curves: they all start uncertain; mark each one kept or removed. One plot per curve, or the curves
    that share the values of the fields checked (path, channel, header items) on the same plot. The statuses are saved
    in the JSON.
+   Or curate them with a model (gfet_curation/model.py, needs numpy and scikit-learn): trained on the curves curated by
+   hand of this JSON and of other curated JSON files, it curates all the other curves (kept or removed, marked
+   "Curated_by": "model" with its "Confidence"), to be checked by hand.
 
 Run:    python3 curation_app.py [--folder FOLDER] [--port PORT] [--no-browser] [--verbose]
-Only Python 3.10+ is needed (no other package). The server listens on this computer only (127.0.0.1).
+Only Python 3.10+ is needed (no other package; numpy and scikit-learn only to curate with a model). The server listens on this computer only (127.0.0.1).
 """
 import argparse
 import json
+import math
 import os
+import random
 import string
 import subprocess
 import sys
@@ -30,6 +35,7 @@ import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
+from gfet_curation.model import MODEL_FIELDS, by_model, is_example, train_and_predict
 from gfet_curation.raw_files import STATUSES, check_entries, load_folder, read_entries, save_entries
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -147,13 +153,34 @@ def _changes(before, after, keep=lambda folder: True):
     return top, files
 
 
+HIDDEN = "Hidden"  # field of a curve not shown until the model curates it (see Curation.show_percent): true
+MIN_PERCENT = 20   # the smallest share of the channels of each file that can be shown
+
+
+def visible(entry):
+    """A curve shown in the curation: not hidden, or hidden but curated since (by the model, to be checked)."""
+    return not entry.get(HIDDEN) or entry["Status"] != "uncertain"
+
+
+def decision(entry):
+    """The status of a curve and, when the model curated it, the model's fields (see gfet_curation.model); and Hidden
+    when it is hidden."""
+    return {"Status": entry["Status"], **{f: entry[f] for f in MODEL_FIELDS if by_model(entry) and f in entry},
+            **({HIDDEN: True} if entry.get(HIDDEN) else {})}
+
+
+def rank(d):
+    """Which of two decisions on the same curve wins: curated by hand (2) > curated by the model (1) > uncertain (0)."""
+    return 0 if d["Status"] == "uncertain" else 1 if by_model(d) else 2
+
+
 def sync_with_folder(entries, data_folder):
     """
     Brings the entries of a JSON up to date with the raw files of its data folder, read again: the curves of files
     deleted from the folder are taken out, the curves of new files come in uncertain, the others keep their status
     (and take the values read again). A file still there but that cannot be read any more keeps its curves.
     Returns (entries, check): check = dict(folder, found, updated, added_folders, added_files, deleted_folders,
-    deleted_files, errors {path: message}). found is False when the JSON has no data folder (older version of the
+    deleted_files, errors {path: message}). A curve curated by the model keeps its model's fields. found is False when the JSON has no data folder (older version of the
     app) or when it no longer exists: the entries are then kept as they are.
     """
     check = dict(folder=data_folder, found=False, updated=False, added_folders=[], added_files=[],
@@ -161,13 +188,13 @@ def sync_with_folder(entries, data_folder):
     if not data_folder or not os.path.isdir(data_folder):
         return entries, check
     raw, errors = load_folder(data_folder)
-    statuses = {(e["path"], e["channel"]): e["status"] for e in entries}
+    decisions = {(e["Path"], e["Channel"]): decision(e) for e in entries}
     for entry in raw:
-        entry["status"] = statuses.get((entry["path"], entry["channel"]), "uncertain")
-    unreadable = [e for e in entries if e["path"] in errors]  # still there, cannot be read: kept as they are
-    synced = sorted(raw + unreadable, key=lambda e: e["path"])  # stable: the channels keep their order
-    before = {e["path"] for e in entries}
-    after = {e["path"] for e in raw} | (set(errors) & before)  # a new file that cannot be read is not added
+        entry.update(decisions.get((entry["Path"], entry["Channel"]), {"Status": "uncertain"}))
+    unreadable = [e for e in entries if e["Path"] in errors]  # still there, cannot be read: kept as they are
+    synced = sorted(raw + unreadable, key=lambda e: e["Path"])  # stable: the channels keep their order
+    before = {e["Path"] for e in entries}
+    after = {e["Path"] for e in raw} | (set(errors) & before)  # a new file that cannot be read is not added
     check.update(found=True, updated=synced != entries, errors=errors)
     check["added_folders"], check["added_files"] = _changes(before, after)
     # a folder still there (emptied of its data files) is not a deleted folder: its deleted files are listed
@@ -193,8 +220,9 @@ def subfolder_statuses(folder):
     """
     The JSON files of the subfolders of `folder` curated before, each brought up to date with its subfolder as it is
     now (see `sync_with_folder`: files deleted since are taken out, new files come in uncertain).
-    Returns (statuses, jsons): statuses = {(path relative to `folder`, channel): status}; a decision (kept, removed)
-    is never lost to an uncertain; when two JSON files disagree, the highest subfolder wins. jsons = [dict(json,
+    Returns (statuses, jsons): statuses = {(path relative to `folder`, channel): decision (see `decision`)}; a curve
+    curated by hand is never lost to one curated by the model, nor either to an uncertain (see `rank`); when two JSON
+    files disagree otherwise, the highest subfolder wins. jsons = [dict(json,
     updated, added_folders, added_files, deleted_folders, deleted_files), ...]: what changed in each subfolder since
     its JSON was made, with paths relative to `folder`. Raises ValueError when one of them cannot be read (nothing is
     merged or deleted then).
@@ -212,10 +240,9 @@ def subfolder_statuses(folder):
                           **{k: [f"{prefix}/{p}" for p in check[k]]
                              for k in ("added_folders", "added_files", "deleted_folders", "deleted_files")}))
         for e in entries:
-            key = (f"{prefix}/{e['path']}", e["channel"])
-            if e["status"] != "uncertain" and statuses.get(key, "uncertain") == "uncertain":
-                statuses[key] = e["status"]
-            statuses.setdefault(key, e["status"])
+            key = (f"{prefix}/{e['Path']}", e["Channel"])
+            if key not in statuses or rank(decision(e)) > rank(statuses[key]):
+                statuses[key] = decision(e)
     return statuses, jsons
 
 
@@ -226,6 +253,13 @@ class Curation:
         self.lock = threading.Lock()
         self.folder = self.json_path = None
         self.entries = []
+        # the model can be run only in the session where the JSON was created, and if Train a model? was answered Yes
+        # (see show_percent)
+        self.can_model = False
+        self.new_json = False  # the JSON was created in this session
+        # A new dataset is curated in memory until Create JSON (see create_json): nothing is written before
+        self.created = False
+        self.pending_sub_jsons = []  # the JSON files of subfolders merged, deleted when the JSON is created
 
     def open(self, path):
         """Loads a data folder into the JSON next to it, or opens a JSON made before."""
@@ -248,12 +282,14 @@ class Curation:
         if check["updated"]:
             save_entries(entries, json_path, data_folder)
         with self.lock:
-            self.folder, self.json_path, self.entries = data_folder, json_path, entries
+            self.folder, self.json_path, self.entries, self.can_model = data_folder, json_path, entries, False
+            self.new_json, self.created, self.pending_sub_jsons = False, True, []
         return dict(errors=check.pop("errors"), restored=0, merged=[], check=check, **self.summary())
 
     def _load_folder(self, folder):
-        """Loads a data folder into a new JSON next to it. Refused when the folder, or a folder above it, was curated
-        before (its JSON exists): open that JSON instead."""
+        """Loads a data folder, to be curated in memory: its JSON, next to it, is written only by `create_json`
+        (Create JSON), and the JSON files of its subfolders merged are deleted only then. Refused when the folder, or
+        a folder above it, was curated before (its JSON exists): open that JSON instead."""
         if os.path.dirname(folder) == folder:
             raise ValueError("Choose a data folder, not the top of the disk.")
         json_path = json_path_for(folder)
@@ -267,52 +303,178 @@ class Curation:
                              (f" ({len(errors)} files skipped)." if errors else " (no .txt file in it)."))
         restored = 0
         for entry in entries:
-            status = statuses.get((entry["path"], entry["channel"]))
-            if status in STATUSES:
-                entry["status"] = status
-                restored += status != "uncertain"
-        save_entries(entries, json_path, folder)
-        deleted = []
-        for sub_json in sub_jsons:  # only once everything is saved in the JSON of the folder
-            for path in (sub_json["json"], f"{sub_json['json']}.tmp"):
-                if os.path.exists(path):
-                    os.remove(path)
-            deleted.append(sub_json)
+            merged = statuses.get((entry["Path"], entry["Channel"]))
+            if merged and merged["Status"] in STATUSES:
+                entry.update(merged)
+                restored += merged["Status"] != "uncertain"
         with self.lock:
-            self.folder, self.json_path, self.entries = folder, json_path, entries
-        return dict(errors=errors, restored=restored, merged=deleted, **self.summary())
+            self.folder, self.json_path, self.entries, self.can_model = folder, json_path, entries, False
+            self.new_json, self.created, self.pending_sub_jsons = True, False, sub_jsons
+        return dict(errors=errors, restored=restored, merged=sub_jsons, **self.summary())
+
+    def create_json(self):
+        """Create JSON: writes the JSON of the dataset loaded (with what was curated so far), then deletes the JSON
+        files of its subfolders merged; from then on, every change is saved in it. Returns the JSON files deleted."""
+        with self.lock:
+            if not self.json_path or self.created:
+                raise ValueError("No new dataset to create a JSON for.")
+            blocked = already_curated(self.folder)  # e.g. created meanwhile by another window
+            if blocked:
+                raise ValueError(blocked)
+            save_entries(self.entries, self.json_path, self.folder)
+            self.created = True
+            for sub_json in self.pending_sub_jsons:  # only once everything is saved in the JSON of the folder
+                for path in (sub_json["json"], f"{sub_json['json']}.tmp"):
+                    if os.path.exists(path):
+                        os.remove(path)
+            deleted, self.pending_sub_jsons = self.pending_sub_jsons, []
+        return deleted
+
+    def _save(self):
+        """Saves the JSON, once it is created (before: the curation is kept in memory)."""
+        if self.created:
+            save_entries(self.entries, self.json_path, self.folder)
 
     def summary(self):
-        counts = {s: 0 for s in STATUSES}
+        """counts and by_model: the curves shown of each status, and those curated by the model; n_hidden: the curves
+        hidden (not shown while uncertain); can_model: whether the model can be run (only in the session where the
+        JSON was created, and once Train a model? was answered Yes)."""
+        counts, by_the_model, hidden = {s: 0 for s in STATUSES}, {s: 0 for s in STATUSES}, 0
         for entry in self.entries:
-            counts[entry["status"]] += 1
-        return dict(folder=self.folder, json_path=self.json_path, counts=counts, n_entries=len(self.entries),
-                    n_files=len({e["path"] for e in self.entries}))
+            if not visible(entry):
+                hidden += 1
+                continue
+            counts[entry["Status"]] += 1
+            by_the_model[entry["Status"]] += by_model(entry)
+        return dict(folder=self.folder, json_path=self.json_path, counts=counts, by_model=by_the_model, n_hidden=hidden,
+                    can_model=self.can_model, created=self.created,
+                    n_entries=len(self.entries), n_files=len({e["Path"] for e in self.entries}))
 
     def ids(self, status):
         """Curves whose status is `status`: their index, the fields to group them by (path, channel, header) and the
-        number of their voltage sweep, without their values; and the sweeps (see `sweep_ids`)."""
+        number of their voltage sweep, and the confidence of the model when it curated them (None otherwise), without
+        their values; and the sweeps (see `sweep_ids`)."""
         sweep, sweeps = sweep_ids(self.entries)
-        return [dict(id=i, path=e["path"], channel=e["channel"], header=e.get("header", {}), sweep=sweep[i])
-                for i, e in enumerate(self.entries) if e["status"] == status], sweeps
+        return [{"id": i, "Path": e["Path"], "Channel": e["Channel"], "Header": e.get("Header", {}), "sweep": sweep[i],
+                 "Confidence": e.get("Confidence") if by_model(e) else None}
+                for i, e in enumerate(self.entries) if e["Status"] == status and visible(e)], sweeps
 
     def get(self, ids):
         """The curves `ids`."""
         return [dict(id=i, **self.entries[i]) for i in ids if 0 <= i < len(self.entries)]
 
     def set_statuses(self, statuses):
-        """`statuses`: {curve id: status}. Saves the JSON when something changed; returns the number of curves
-        changed."""
+        """`statuses`: {curve id: status}, chosen by hand. Saves the JSON when something changed; returns the number of
+        curves changed. A curve curated by the model and given a status by hand (even the same one: confirmed) is then
+        curated by hand; a hidden curve given a status by hand is no longer hidden."""
         with self.lock:
             changed = 0
             for i, status in statuses.items():
                 i = int(i)
-                if status in STATUSES and 0 <= i < len(self.entries) and self.entries[i]["status"] != status:
-                    self.entries[i]["status"] = status
+                if status not in STATUSES or not 0 <= i < len(self.entries):
+                    continue
+                entry = self.entries[i]
+                if entry["Status"] != status or by_model(entry):
+                    entry["Status"] = status
+                    for f in (*MODEL_FIELDS, HIDDEN):
+                        entry.pop(f, None)
                     changed += 1
             if changed:
-                save_entries(self.entries, self.json_path, self.folder)
+                self._save()
         return changed
+
+    def model_sort(self, other_jsons=()):
+        """
+        Trains the model on the curves curated by hand (kept or removed) of this JSON and of `other_jsons`, then curates
+        every other curve of this JSON (uncertain, or curated by the model before): kept or removed, with the model's
+        fields (see gfet_curation.model). Saves the JSON. Returns dict(examples [dict(json, kept, removed), ...],
+        accuracy (None when too few examples), kept, removed: curves curated, **summary).
+        """
+        with self.lock:
+            if not self.json_path:
+                raise ValueError("No dataset is open.")
+            if not self.can_model:
+                raise ValueError("The model can only be run when the JSON is created (Curate a new dataset), after "
+                                 "answering Yes to Train a model?, not on a JSON opened again.")
+            examples = [e for e in self.entries if is_example(e)]
+            sources = [dict(json=self.json_path, kept=sum(e["Status"] == "kept" for e in examples),
+                            removed=sum(e["Status"] == "removed" for e in examples))]
+            for json_path in dict.fromkeys(os.path.abspath(os.path.expanduser(p)) for p in other_jsons):
+                if json_path == self.json_path:
+                    continue
+                try:
+                    _, others = read_entries(json_path)
+                    others = [e for e in check_entries(others) if is_example(e)]
+                except (OSError, ValueError, UnicodeDecodeError) as error:
+                    raise ValueError(f"{json_path} cannot be used as examples: {error}") from None
+                examples += others
+                sources.append(dict(json=json_path, kept=sum(e["Status"] == "kept" for e in others),
+                                    removed=sum(e["Status"] == "removed" for e in others)))
+            targets = [e for e in self.entries if not is_example(e)]
+            n_hidden = sum(bool(e.get(HIDDEN)) for e in targets)
+            predictions, accuracy = train_and_predict(examples, targets)
+            for entry, (status, confidence) in zip(targets, predictions):
+                entry.update(Status=status, Curated_by="model", Confidence=round(confidence, 3))
+            self._save()
+            sorted_as = [s for s, _ in predictions]
+        return dict(examples=sources, accuracy=accuracy, kept=sorted_as.count("kept"),
+                    removed=sorted_as.count("removed"), hidden=n_hidden, **self.summary())
+
+    def show_percent(self, percent):
+        """
+        Shows only `percent` % (MIN_PERCENT to 100) of the channels of each file, drawn at random (rounded up: at
+        least one per file): the other uncertain curves get "Hidden": true, are not shown while uncertain, and are left
+        to the model, trained on the curves shown and curated by hand. Curves already curated are never hidden. Saves
+        the JSON; returns the number of curves hidden. Answers Yes to Train a model?: only for a JSON just created, and
+        the model can then be run.
+        """
+        if not MIN_PERCENT <= percent <= 100:
+            raise ValueError(f"The share of the channels shown must be between {MIN_PERCENT} and 100 %.")
+        with self.lock:
+            if not self.new_json:
+                raise ValueError("A share of the channels can only be chosen when the JSON is created.")
+            self.can_model = True
+            by_file = {}
+            for entry in self.entries:
+                by_file.setdefault(entry["Path"], []).append(entry)
+            hidden = 0
+            for curves in by_file.values():
+                shown = {id(e) for e in random.sample(curves, math.ceil(len(curves) * percent / 100))}
+                for entry in curves:
+                    if id(entry) not in shown and entry["Status"] == "uncertain" and not entry.get(HIDDEN):
+                        entry[HIDDEN] = True
+                        hidden += 1
+            if hidden:
+                self._save()
+        return hidden
+
+    def show_all(self):
+        """Shows every hidden curve (they stay uncertain, or as the model curated them); returns their number."""
+        with self.lock:
+            shown = 0
+            for entry in self.entries:
+                if entry.pop(HIDDEN, None):
+                    shown += 1
+            if shown:
+                self._save()
+        return shown
+
+    def model_undo(self):
+        """Sends every curve curated by the model back to uncertain (a hidden one is hidden again); returns their
+        number. Only when the model can be run."""
+        with self.lock:
+            if not self.can_model:
+                raise ValueError("The model can only be run, or undone, when the JSON is created.")
+            undone = 0
+            for entry in self.entries:
+                if by_model(entry):
+                    entry["Status"] = "uncertain"
+                    for f in MODEL_FIELDS:
+                        entry.pop(f, None)
+                    undone += 1
+            if undone:
+                self._save()
+        return undone
 
 
 def browse(path):
@@ -411,6 +573,17 @@ def make_handler(curation, default_folder, verbose=False):
                 elif url.path == "/api/status":
                     changed = curation.set_statuses(body["statuses"])
                     self._send(dict(changed=changed, **curation.summary()))
+                elif url.path == "/api/model_sort":
+                    self._send(curation.model_sort(body.get("jsons", [])))
+                elif url.path == "/api/create_json":
+                    deleted = curation.create_json()
+                    self._send(dict(deleted=[d["json"] for d in deleted], **curation.summary()))
+                elif url.path == "/api/show_percent":
+                    self._send(dict(hidden=curation.show_percent(float(body["percent"])), **curation.summary()))
+                elif url.path == "/api/show_all":
+                    self._send(dict(shown=curation.show_all(), **curation.summary()))
+                elif url.path == "/api/model_undo":
+                    self._send(dict(undone=curation.model_undo(), **curation.summary()))
                 else:
                     self.send_error(404)
             except (OSError, ValueError, RuntimeError) as error:

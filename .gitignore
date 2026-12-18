@@ -4,3 +4,4 @@ __pycache__/
 # the slides (Quarto); their PDF is user_guide.pdf
 slides/
 .quarto/
+.DS_Store

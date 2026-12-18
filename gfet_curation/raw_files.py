@@ -60,21 +60,33 @@ def iso_date(text):
 def _clean_date_instrument(header):
     """The measurement software writes the date (MM/DD/YYYY) and the measurement instrument (its "DAQ device") in one
     item, with a broken separator between them: "Date:12/1/2026ÚQ device:PXI1Slot4/". Gives "Date": "2026-12-01" and
-    "instrument_id": "PXI1Slot4" (right after the date). Called instrument, not device: a device is a channel of a chip.
+    "Instrument_id": "PXI1Slot4" (right after the date). Called instrument, not device: a device is a channel of a chip.
     A Date without a valid date is left as it is. A well-separated "DAQ device:PXI1Slot4/" item is also given as
-    "instrument_id": "PXI1Slot4"."""
+    "Instrument_id": "PXI1Slot4"."""
     out = {}
     for key, value in header.items():
         if key == "Date":
             out["Date"] = iso_date(value) or value
             instrument = re.search(r"device:\s*(.*?)/*$", value)
             if instrument:
-                out["instrument_id"] = instrument.group(1).strip()
+                out["Instrument_id"] = instrument.group(1).strip()
         elif key == "DAQ device":
-            out["instrument_id"] = value.rstrip("/").strip()
+            out["Instrument_id"] = value.rstrip("/").strip()
         else:
             out[key] = value
     return out
+
+
+def column_names(line):
+    """The column names of the line of the column names (channels without spaces, and V). Raises ValueError when there
+    is no V column or a name is repeated."""
+    line = line.strip()
+    names = [harmonize_channel(n) for n in (re.split(r"\t+", line) if "\t" in line else line.split())]
+    if VOLTAGE_COLUMN not in names:
+        raise ValueError(f"no {VOLTAGE_COLUMN} column in the column names")
+    if len(set(names)) != len(names):
+        raise ValueError(f"repeated column names: {names}")
+    return names
 
 
 def load_file(filepath):
@@ -88,13 +100,7 @@ def load_file(filepath):
     if len(lines) <= N_HEADER_LINES:
         raise ValueError("no column names")
     header = parse_header(lines[:N_HEADER_LINES])
-    names_line = lines[N_HEADER_LINES].strip()
-    names = re.split(r"\t+", names_line) if "\t" in names_line else names_line.split()
-    names = [harmonize_channel(n) for n in names]
-    if VOLTAGE_COLUMN not in names:
-        raise ValueError(f"no {VOLTAGE_COLUMN} column in the column names")
-    if len(set(names)) != len(names):
-        raise ValueError(f"repeated column names: {names}")
+    names = column_names(lines[N_HEADER_LINES])
 
     rows = []
     for number, line in enumerate(lines[N_HEADER_LINES + 1:], start=N_HEADER_LINES + 2):
@@ -116,7 +122,7 @@ def load_file(filepath):
     columns = dict(zip(names, map(list, zip(*rows))))
     V = columns.pop(VOLTAGE_COLUMN)
     n = len(V) // 2
-    curves = [dict(channel=channel, V_for=V[:n], V_back=V[n:], I_for=I[:n], I_back=I[n:])
+    curves = [dict(Channel=channel, V_for=V[:n], V_back=V[n:], I_for=I[:n], I_back=I[n:])
               for channel, I in columns.items()]
     return header, curves
 
@@ -147,44 +153,63 @@ def load_folder(root):
             errors[path] = str(error)
             continue
         for curve in curves:
-            entries.append(dict(path=path, header=header, **curve, status="uncertain"))
+            entries.append(dict(Path=path, Header=header, **curve, Status="uncertain"))
     return entries, errors
 
 
-ENTRY_FIELDS = ("path", "channel", "V_for", "V_back", "I_for", "I_back")  # needed in a JSON opened instead of a folder
+ENTRY_FIELDS = ("Path", "Channel", "V_for", "V_back", "I_for", "I_back")  # needed in a JSON opened instead of a folder
 
 
 def check_entries(entries):
     """Entries of a JSON opened instead of a folder: raises ValueError when one lacks a field of ENTRY_FIELDS; a
-    missing or unknown status becomes "uncertain", a missing header {}."""
+    missing or unknown Status becomes "uncertain", a missing Header {}."""
     if not isinstance(entries, list) or not entries:
         raise ValueError("The JSON must be a non-empty list of entries (one per curve).")
     for number, entry in enumerate(entries):
         missing = [f for f in ENTRY_FIELDS if not isinstance(entry, dict) or f not in entry]
         if missing:
             raise ValueError(f"Entry {number} of the JSON has no {', '.join(missing)}: not a curation JSON?")
-        entry.setdefault("header", {})
-        if entry.get("status") not in STATUSES:
-            entry["status"] = "uncertain"
+        entry.setdefault("Header", {})
+        if entry.get("Status") not in STATUSES:
+            entry["Status"] = "uncertain"
     return entries
 
 
 def save_entries(entries, json_path, data_folder=None):
-    """Writes the curation JSON: {"data_folder": the raw data folder (absolute path), "curves": entries}, the data
+    """Writes the curation JSON: {"Data_folder": the raw data folder (absolute path), "Curves": entries}, the data
     folder first. Written to a temporary file first, then renamed, so that an interrupted save never leaves a
     half-written file."""
     os.makedirs(os.path.dirname(os.path.abspath(json_path)), exist_ok=True)
     tmp = f"{json_path}.tmp"
     with open(tmp, "w", encoding="utf-8") as f:
-        json.dump(dict(data_folder=data_folder, curves=entries), f, ensure_ascii=False, separators=(",", ":"))
+        json.dump(dict(Data_folder=data_folder, Curves=entries), f, ensure_ascii=False, separators=(",", ":"))
     os.replace(tmp, json_path)
+
+
+# The names of the fields in the JSON files of older versions of the app (not starting with a capital): renamed on reading
+OLD_NAMES = {"data_folder": "Data_folder", "curves": "Curves", "path": "Path", "header": "Header", "channel": "Channel",
+             "status": "Status", "sorted_by": "Curated_by", "Sorted_by": "Curated_by", "confidence": "Confidence"}
+OLD_HEADER_NAMES = {"instrument_id": "Instrument_id", "pbs_concentration": "PBS_concentration",
+                    "soaking_time": "Soaking_time", "step": "Step"}
+
+
+def _renamed(d, names):
+    """`d` with the keys of `names` renamed (in the same order); `d` itself when it is not a dict."""
+    return {names.get(k, k): v for k, v in d.items()} if isinstance(d, dict) else d
 
 
 def read_entries(json_path):
     """(data folder, entries) of a JSON saved by `save_entries`. A JSON of an older version of the app, a plain list
-    of entries, gives (None, the list)."""
+    of entries, gives (None, the list); its fields are renamed to the names of now (see OLD_NAMES)."""
     with open(json_path, encoding="utf-8") as f:
         content = json.load(f)
+    data_folder = None
     if isinstance(content, dict):
-        return content.get("data_folder"), content.get("curves")
-    return None, content
+        content = _renamed(content, OLD_NAMES)
+        data_folder, content = content.get("Data_folder"), content.get("Curves")
+    if isinstance(content, list):
+        content = [_renamed(e, OLD_NAMES) for e in content]
+        for e in content:
+            if isinstance(e, dict) and isinstance(e.get("Header"), dict):
+                e["Header"] = _renamed(e["Header"], OLD_HEADER_NAMES)
+    return data_folder, content
