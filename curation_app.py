@@ -12,8 +12,9 @@ GFET curation app: a local page, opened in the browser, that works the same on m
    Or open an existing curated dataset: a JSON made before, to go on with its curation; the statuses are saved back
    into it. Its data folder is read again: the JSON is brought up to date (files deleted from the folder are taken out
    of it, new files come in uncertain), and the page lists what changed.
-2. Curate the curves, one plot per curve: they all start uncertain; mark each one kept or removed. The statuses are
-   saved in the JSON.
+2. Curate the curves: they all start uncertain; mark each one kept or removed. One plot per curve, or the curves
+   that share the values of the fields checked (path, channel, header items) on the same plot. The statuses are saved
+   in the JSON.
 
 Run:    python curation_app.py [--folder FOLDER] [--port PORT] [--no-browser] [--verbose]
 Only Python 3.10+ is needed (no other package). The server listens on this computer only (127.0.0.1).
@@ -262,8 +263,10 @@ class Curation:
                     n_files=len({e["path"] for e in self.entries}))
 
     def ids(self, status):
-        """Curves (their index) whose status is `status`."""
-        return [i for i, e in enumerate(self.entries) if e["status"] == status]
+        """Curves whose status is `status`: their index and the fields to group them by (path, channel, header),
+        without their values."""
+        return [dict(id=i, path=e["path"], channel=e["channel"], header=e.get("header", {}))
+                for i, e in enumerate(self.entries) if e["status"] == status]
 
     def get(self, ids):
         """The curves `ids`."""
@@ -360,7 +363,7 @@ def make_handler(curation, default_folder, verbose=False):
                     path = query.get("path", "")
                     self._send(dict(sub_jsons=subfolder_statuses(path)[1] if os.path.isdir(path) else []))
                 elif url.path == "/api/ids":
-                    self._send(dict(ids=curation.ids(query.get("status", "uncertain"))))
+                    self._send(dict(curves=curation.ids(query.get("status", "uncertain"))))
                 else:
                     self.send_error(404)
             except (OSError, ValueError) as error:

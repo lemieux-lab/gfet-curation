@@ -30,7 +30,11 @@ The home page has two buttons:
 
    The JSON is then saved, and the top of the curation lists the new and deleted folders and files and says that the JSON was updated (or that it matches its data folder). A file still there but that cannot be read any more keeps its curves as they are; a new one that cannot be read is not added; both are listed. When the data folder no longer exists, or the JSON does not record it (made by an older version of the app), the JSON is opened as it is and the page says it could not be checked.
 
-Then **curate**: one plot per curve (one file × one channel; forward sweep solid, backward dashed). Mark each curve *keep* or *remove*, then check the *kept* and *removed* tabs. The statuses are saved in the JSON on every page change. The summary of what was loaded stays at the top until it is closed (✕); *‹ Home* saves the page and goes back to the two buttons.
+Then **curate**: one plot per curve (one file × one channel; forward sweep solid, backward dashed). Mark each curve *keep* or *remove*, then check the *kept* and *removed* tabs.
+
+**Several curves on the same plot**: above the plots, check fields of the JSON (`path`, `channel`, or an item of the header such as `Date`); the curves that have the same values of all the checked fields go on the same plot, each in its own colour, with one row per curve below it to mark it *keep*, *uncertain* or *remove* (a removed curve is faded on the plot). E.g. `channel`: one plot per device with all its runs; `path`: one plot per file with its devices. Nothing checked: one plot per curve. Each field shows how many different values it has; the fields with a single value are shown last. The choice is remembered by the browser.
+
+ The statuses are saved in the JSON on every page change. The summary of what was loaded stays at the top until it is closed (✕); *‹ Home* saves the page and goes back to the two buttons.
 
 ```
 somewhere/

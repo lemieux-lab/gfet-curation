@@ -58,6 +58,23 @@
  .tile.uncertain { border-color: var(--uncertain); background: var(--uncertain-bg); }
  .tile .name { font-weight: 600; overflow-wrap: anywhere; }
  .tile svg { width: 100%; height: auto; display: block; background: white; }
+ /* Grouping: the fields to check, and the curves of a grouped plot, one row each */
+ .fields { margin-top: 10px; display: flex; gap: 10px 22px; flex-wrap: wrap; align-items: center; font-size: 18px; }
+ .fields > span { font-weight: 600; }
+ .fields label { cursor: pointer; white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; }
+ .fields input { width: 20px; height: 20px; margin: 0; cursor: pointer; }
+ .fields label.single { color: var(--muted); }
+ .tile .name small { color: var(--muted); font-weight: 400; }
+ .tile.group { background: white; }
+ .curve-row { display: flex; align-items: center; gap: 6px; padding: 2px 4px; border-radius: 4px; margin-top: 2px;
+              border-left: 4px solid var(--line); }
+ .curve-row.kept { background: var(--kept-bg); border-left-color: var(--kept); }
+ .curve-row.removed { background: var(--removed-bg); border-left-color: var(--removed); }
+ .curve-row.uncertain { background: var(--uncertain-bg); border-left-color: var(--uncertain); }
+ .curve-row .swatch { flex: none; width: 14px; height: 4px; border-radius: 2px; }
+ .curve-row .curve-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+ .curve-row .choices { flex: none; width: 190px; margin: 0; }
+ .curve-row .choices button { padding: 1px 3px; font-size: 11px; }
  .choices { display: flex; gap: 4px; margin: 4px 0; }
  .choices button { flex: 1; font-size: 12px; padding: 3px 4px; }
  .choices button.on.kept { background: var(--kept); color: white; border-color: var(--kept); }
@@ -117,9 +134,9 @@
       <span id="pageInfo"></span>
       <button class="primary" id="next">Save and go on ›</button>
       <button id="other">‹ Home</button>
-      <span class="legend">One plot per curve · solid: forward sweep · dashed: backward sweep · statuses saved in the
-        JSON on every page change</span>
+      <span class="legend" id="plotLegend"></span>
     </div>
+    <div class="fields" id="fields"></div>
     <div class="load-summary" id="loadSummary" hidden><span id="loadSummaryText"></span>
       <button id="loadSummaryClose" aria-label="Close">✕</button></div>
     <div class="msg" id="curMsg"></div>
@@ -157,7 +174,7 @@ async function api(path, body) {
 }
 
 let state = null;                    // folder, json_path, counts (curves per status), n_entries, ...
-const cur = {phase: "uncertain", ids: [], page: 0, entries: [], choice: {}};
+const cur = {phase: "uncertain", curves: [], ids: [], groups: [], tiles: [], page: 0, entries: [], choice: {}};
 
 const isJson = p => p.trim().toLowerCase().endsWith(".json");
 
@@ -343,8 +360,47 @@ async function load(path) {
   setPath($("path").value);  // enables the button again when the path allows it
 }
 
-/* ---------- 2. Curation, one curve per plot ---------- */
-function nPages() { return Math.max(1, Math.ceil(cur.ids.length / PAGE_SIZE)); }
+/* ---------- 2. Curation: one plot per curve, or the curves that share the values of the checked fields ---------- */
+// Colours of the curves of a plot (forward sweep solid, backward dashed, same colour)
+const PALETTE = ["#0072B2", "#D55E00", "#009E73", "#CC79A7", "#E69F00", "#56B4E9", "#000000", "#882255", "#44AA99",
+                 "#332288", "#999933", "#AA4499", "#117733", "#888888", "#6699CC", "#DDAA33"];
+// The fields a curve can be grouped by: "path", "channel", or "header:<key>"
+const fieldValue = (c, f) => f.startsWith("header:") ? (c.header || {})[f.slice(7)] ?? "" : c[f];
+const fieldName = f => f.startsWith("header:") ? f.slice(7) : f;
+let groupBy = JSON.parse(localStorage.getItem("groupBy") || "[]");  // remembered in this browser
+
+function plotsPerPage() { return groupBy.length ? 12 : PAGE_SIZE; }
+function nPages() { return Math.max(1, Math.ceil(cur.groups.length / plotsPerPage())); }
+
+// The groups of the curves of the phase: those with the same values of the checked fields, in the order of the curves
+function makeGroups() {
+  if (!groupBy.length) { cur.groups = cur.curves.map(c => [c.id]); return; }
+  const groups = new Map();
+  for (const c of cur.curves) {
+    const key = JSON.stringify(groupBy.map(f => fieldValue(c, f)));
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(c.id);
+  }
+  cur.groups = [...groups.values()];
+}
+
+// The checkboxes of the fields, with the number of different values of each among the curves of the phase
+function showFields() {
+  const fields = ["path", "channel", ...new Set(cur.curves.flatMap(c => Object.keys(c.header || {}).map(k => "header:" + k)))];
+  groupBy = groupBy.filter(f => fields.includes(f));
+  const count = Object.fromEntries(fields.map(f => [f, new Set(cur.curves.map(c => fieldValue(c, f))).size]));
+  // the fields with a single value cannot split the curves: shown last, faded
+  const box = f => `<label class="${count[f] > 1 ? "" : "single"}" title="${count[f]} different ` +
+    `value${count[f] > 1 ? "s" : ""}"><input type="checkbox" value="${esc(f)}"${groupBy.includes(f) ? " checked" : ""}> ` +
+    `${esc(fieldName(f))}</label>`;
+  $("fields").innerHTML = "<span>Same plot for the curves with the same:</span>" +
+    fields.filter(f => count[f] > 1).map(box).join("") + fields.filter(f => count[f] <= 1).map(box).join("");
+  $("fields").querySelectorAll("input").forEach(box => box.onchange = () => go(async () => {
+    groupBy = [...$("fields").querySelectorAll("input:checked")].map(b => b.value);
+    localStorage.setItem("groupBy", JSON.stringify(groupBy));
+    makeGroups(); await showPage(0);
+  }));
+}
 
 async function saveChoices() {
   const statuses = {};
@@ -363,44 +419,80 @@ async function go(action) {      // saves the page, then runs action(); a failed
 
 async function openPhase(phase) {  // the curves of a phase are fixed when it is opened
   cur.phase = phase;
-  cur.ids = (await api("/api/ids?status=" + phase)).ids;
+  cur.curves = (await api("/api/ids?status=" + phase)).curves;
+  cur.ids = cur.curves.map(c => c.id);
   show("curation");
+  showFields(); makeGroups();
   await showPage(0);
 }
 
 async function showPage(page) {
   cur.page = Math.min(Math.max(page, 0), nPages() - 1);
-  const ids = cur.ids.slice(cur.page * PAGE_SIZE, (cur.page + 1) * PAGE_SIZE);
+  const groups = cur.groups.slice(cur.page * plotsPerPage(), (cur.page + 1) * plotsPerPage());
+  const ids = groups.flat();
   cur.entries = ids.length ? (await api("/api/entries", {ids})).entries : [];
+  const byId = Object.fromEntries(cur.entries.map(e => [e.id, e]));
   cur.choice = Object.fromEntries(cur.entries.map(e => [e.id, e.status]));
   $("curMsg").className = "msg"; $("curMsg").textContent = "";
   $("tabs").innerHTML = STATUSES.map(s => `<button class="${s}${s === cur.phase ? " on" : ""}" data-s="${s}">` +
     `${s} (${state.counts[s]})</button>`).join("") + ` <span class="legend">${HELP[cur.phase]}</span>`;
   $("tabs").querySelectorAll("button").forEach(b => b.onclick = () => go(() => openPhase(b.dataset.s)));
   $("pageInfo").textContent = `Page ${cur.page + 1} / ${nPages()} of the ${cur.ids.length} curves ${cur.phase} ` +
-    "when this tab was opened";
+    `when this tab was opened` + (groupBy.length ? ` (${cur.groups.length} plots)` : "");
+  $("plotLegend").textContent = (groupBy.length ? `Same plot for the same ${groupBy.map(fieldName).join(" + ")}` :
+    "One plot per curve") + " · solid: forward sweep · dashed: backward sweep · statuses saved in the JSON on every " +
+    "page change";
   $("prev").disabled = cur.page === 0;
   const later = STATUSES.slice(STATUSES.indexOf(cur.phase) + 1);
   const last = cur.page === nPages() - 1;
   $("next").textContent = !last ? "Save and go on ›" : later.length ? `Save and go to the ${later[0]} curves ›` : "Save";
-  $("grid").innerHTML = cur.entries.length ? cur.entries.map(tile).join("") :
-    `<p>No ${cur.phase} curve when this tab was opened.</p>`;
+  cur.tiles = groups.map(g => g.map(id => byId[id]).filter(Boolean));
+  $("grid").innerHTML = cur.entries.length ? cur.tiles.map((es, k) => es.length > 1 || groupBy.length ?
+    groupTile(es, k) : tile(es[0])).join("") : `<p>No ${cur.phase} curve when this tab was opened.</p>`;
   $("grid").querySelectorAll(".choices button").forEach(b => b.onclick = () => {
-    cur.choice[+b.dataset.id] = b.dataset.s;
+    const id = +b.dataset.id;
+    cur.choice[id] = b.dataset.s;
+    const box = b.closest(".curve-row") || b.closest(".tile");
+    box.className = (box.classList.contains("curve-row") ? "curve-row " : "tile ") + b.dataset.s;
+    box.querySelectorAll(".choices button").forEach(x => x.classList.toggle("on", x === b));
     const t = b.closest(".tile");
-    t.className = "tile " + b.dataset.s;
-    t.querySelectorAll(".choices button").forEach(x => x.classList.toggle("on", x === b));
+    if (t.dataset.group !== undefined) t.querySelector(".plot").innerHTML = groupPlot(cur.tiles[+t.dataset.group]);
   });
   window.scrollTo(0, 0);
 }
 
-function tile(e) {
-  const choices = ["kept", "uncertain", "removed"].map(s =>
-    `<button class="${s}${e.status === s ? " on" : ""}" data-id="${e.id}" data-s="${s}">${LABELS[s]}</button>`).join("");
-  const header = Object.entries(e.header).map(([k, v]) => `<tr><td>${esc(k)}</td><td>${esc(v)}</td></tr>`).join("");
+function choicesHtml(e) {
+  return `<div class="choices">` + ["kept", "uncertain", "removed"].map(s => `<button class="${s}` +
+    `${cur.choice[e.id] === s ? " on" : ""}" data-id="${e.id}" data-s="${s}">${LABELS[s]}</button>`).join("") + "</div>";
+}
+
+function headerTable(e) {
+  return "<table>" + Object.entries(e.header).map(([k, v]) => `<tr><td>${esc(k)}</td><td>${esc(v)}</td></tr>`).join("") +
+    "</table>";
+}
+
+function tile(e) {  // one curve
   return `<div class="tile ${e.status}"><div class="name">${esc(e.path)} · ${esc(e.channel)}</div>` +
-    `<div class="choices">${choices}</div>${plot(e)}` +
-    `<details><summary>File header</summary><table>${header}</table></details></div>`;
+    `${choicesHtml(e)}${plot([{e, color: COLOR}])}` +
+    `<details><summary>File header</summary>${headerTable(e)}</details></div>`;
+}
+
+// The plot of a group: each curve in its colour, a removed one faded
+function groupPlot(es) {
+  return plot(es.map((e, k) => ({e, color: PALETTE[k % PALETTE.length], faded: cur.choice[e.id] === "removed"})));
+}
+
+function groupTile(es, k) {  // the curves that share the values of the checked fields
+  const title = groupBy.map(f => `${esc(fieldName(f))}: ${esc(fieldValue(es[0], f))}`).join(" · ");
+  // what tells the curves of the group apart: path and channel, without the checked ones
+  const label = e => ["path", "channel"].filter(f => !groupBy.includes(f)).map(f => e[f]).join(" · ") ||
+    `${e.path} · ${e.channel}`;
+  const rows = es.map((e, j) => `<div class="curve-row ${cur.choice[e.id]}">` +
+    `<span class="swatch" style="background:${PALETTE[j % PALETTE.length]}"></span>` +
+    `<span class="curve-name" title="${esc(e.path)} · ${esc(e.channel)}">${esc(label(e))}</span>${choicesHtml(e)}</div>`).join("");
+  return `<div class="tile group" data-group="${k}"><div class="name">${title} <small>(${es.length} curve` +
+    `${es.length > 1 ? "s" : ""})</small></div><div class="plot">${groupPlot(es)}</div>${rows}` +
+    `<details><summary>File header (first curve)</summary>${headerTable(es[0])}</details></div>`;
 }
 
 $("prev").onclick = () => go(() => showPage(cur.page - 1));
@@ -415,7 +507,7 @@ window.addEventListener("beforeunload", e => {
   if (cur.entries.some(x => cur.choice[x.id] !== x.status)) { e.preventDefault(); e.returnValue = ""; }
 });
 
-/* ---------- Plot of one curve (SVG): forward sweep solid, backward dashed, current in µA ---------- */
+/* ---------- Plot of curves (SVG): forward sweep solid, backward dashed, current in µA ---------- */
 function niceTicks(lo, hi, n = 5) {
   const raw = (hi - lo) / n, mag = 10 ** Math.floor(Math.log10(raw));
   const step = [1, 2, 2.5, 5, 10].map(m => m * mag).find(s => s >= raw);
@@ -424,9 +516,11 @@ function niceTicks(lo, hi, n = 5) {
   return ticks;
 }
 
-function plot(e, W = 340, H = 210) {
+// curves: [{e: a curve, color, faded}, ...], on the same axes
+function plot(curves, W = 340, H = 210) {
   const L = 46, R = 8, T = 8, B = 30;
-  const lines = [[e.V_for, e.I_for, false], [e.V_back, e.I_back, true]].map(([V, I, back]) => [V, I.map(i => i * 1e6), back, COLOR]);
+  const lines = curves.flatMap(({e, color, faded}) => [[e.V_for, e.I_for, false], [e.V_back, e.I_back, true]]
+    .map(([V, I, back]) => [V, I.map(i => i * 1e6), back, color, faded]));
   let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;   // (no Math.min(...): long arrays overflow)
   for (const [V, I] of lines) {
     for (const v of V) { if (v < x0) x0 = v; if (v > x1) x1 = v; }
@@ -443,10 +537,10 @@ function plot(e, W = 340, H = 210) {
     `<text x="${L - 5}" y="${Y(i) + 3}" text-anchor="end">${i}</text>`);
   out.push(`<text x="${(L + W - R) / 2}" y="${H - 4}" text-anchor="middle">V (V)</text>` +
     `<text transform="translate(10 ${(T + H - B) / 2}) rotate(-90)" text-anchor="middle">I (µA)</text>`);
-  for (const [V, I, back, color] of lines) {
+  for (const [V, I, back, color, faded] of lines) {
     const pts = V.map((v, k) => `${X(v).toFixed(1)},${Y(I[k]).toFixed(1)}`).join(" ");
     out.push(`<polyline points="${pts}" fill="none" stroke="${color}" stroke-width="1.3"` +
-      `${back ? ' stroke-dasharray="4 3" opacity="0.75"' : ""}/>`);
+      `${back ? ' stroke-dasharray="4 3"' : ""} opacity="${faded ? 0.15 : back ? 0.75 : 1}"/>`);
   }
   return out.join("") + "</svg>";
 }
