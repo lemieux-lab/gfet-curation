@@ -2,14 +2,16 @@
 
 A small app to load the GFET transfer curves of a folder into one JSON file and curate them by hand. For now it is made for macOS only (not yet tested on Linux or Windows).
 
+**User guide**: [user_guide.pdf](user_guide.pdf), every step of the curation illustrated with screenshots of the app.
+
 ## Installation
 
-Python 3.10 or later, nothing else: run `python curation_app.py` from this folder (or `pip install -e .` to import `gfet_curation` elsewhere).
+Python 3.10 or later, nothing else: run `python3 curation_app.py` from this folder (or `pip install -e .` to import `gfet_curation` elsewhere).
 
 ## Usage
 
 ```bash
-python curation_app.py
+python3 curation_app.py
 ```
 
 The app opens a page in your browser (otherwise open the address printed in the terminal). Stop it with Ctrl+C. If something does not work, run it with `--verbose`: every request the page sends is printed in the terminal.

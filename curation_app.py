@@ -16,7 +16,7 @@ GFET curation app: a local page, opened in the browser, for now made for macOS o
    that share the values of the fields checked (path, channel, header items) on the same plot. The statuses are saved
    in the JSON.
 
-Run:    python curation_app.py [--folder FOLDER] [--port PORT] [--no-browser] [--verbose]
+Run:    python3 curation_app.py [--folder FOLDER] [--port PORT] [--no-browser] [--verbose]
 Only Python 3.10+ is needed (no other package). The server listens on this computer only (127.0.0.1).
 """
 import argparse
