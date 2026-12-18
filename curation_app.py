@@ -1,5 +1,5 @@
 """
-GFET curation app: a local page, opened in the browser, that works the same on macOS, Linux and Windows.
+GFET curation app: a local page, opened in the browser, for now made for macOS only (not yet tested on Linux or Windows).
 
 1. Curate a new dataset: choose a data folder, e.g. somewhere/data. Every data file of the folder and of all its
    subfolders is loaded into one JSON file, always next to the folder and with its name: somewhere/data.json. It starts with the path of the data folder

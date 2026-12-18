@@ -1,6 +1,6 @@
 # gfet-curation
 
-A small app to load the GFET transfer curves of a folder into one JSON file and curate them by hand. It runs on macOS, Linux and Windows.
+A small app to load the GFET transfer curves of a folder into one JSON file and curate them by hand. For now it is made for macOS only (not yet tested on Linux or Windows).
 
 ## Installation
 
