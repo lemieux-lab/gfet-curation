@@ -1,0 +1,16 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "gfet-curation"
+version = "0.1.0"
+description = "Load the GFET transfer curves of a folder into JSON and curate them by hand in a local app"
+requires-python = ">=3.10"
+dependencies = []
+
+[tool.setuptools]
+packages = ["gfet_curation"]
+
+[tool.setuptools.package-data]
+gfet_curation = ["app.html"]

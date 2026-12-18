@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>GFET curation</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+ :root { --kept: #2e7d32; --kept-bg: #e8f5e9; --removed: #c62828; --removed-bg: #fdecea;
+         --uncertain: #ef6c00; --uncertain-bg: #fff3e0; --line: #d0d4d9; --muted: #5f6670; }
+ * { box-sizing: border-box; }
+ body { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; margin: 0; color: #1d2125; }
+ header { padding: 10px 16px; border-bottom: 1px solid var(--line); display: flex; gap: 16px; align-items: baseline;
+          flex-wrap: wrap; }
+ header h1 { font-size: 18px; margin: 0; }
+ header .info { color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
+ main { padding: 16px; }
+ button { font: inherit; font-size: 14px; padding: 6px 14px; border: 1px solid #9aa1a9; border-radius: 5px;
+          background: white; cursor: pointer; }
+ button:hover { background: #f1f3f5; }
+ button.primary { background: #1f5fa8; border-color: #1f5fa8; color: white; }
+ button.primary:hover { background: #184c87; }
+ button:disabled { opacity: .5; cursor: default; }
+ .msg { color: var(--muted); margin: 8px 0; min-height: 1.2em; }
+ .msg.error { color: var(--removed); }
+ /* Shown while the system dialog is open: it takes a few seconds to come up, and may open behind the browser */
+ .dialog-notice { display: flex; align-items: center; gap: 14px; margin: 10px 0; padding: 14px 18px;
+                  background: #1f5fa8; color: white; border-radius: 8px; font-size: 17px; font-weight: 600;
+                  box-shadow: 0 2px 10px rgba(31, 95, 168, .35); }
+ .dialog-notice small { display: block; font-size: 14px; font-weight: 400; opacity: .9; margin-top: 2px; }
+ .spinner { flex: none; width: 24px; height: 24px; border: 3px solid rgba(255, 255, 255, .35);
+            border-top-color: white; border-radius: 50%; animation: spin .8s linear infinite; }
+ @keyframes spin { to { transform: rotate(360deg); } }
+ /* Data choice */
+ #load { max-width: 820px; }
+ .row { display: flex; gap: 8px; margin: 8px 0; flex-wrap: wrap; }
+ .row input { flex: 1; min-width: 260px; font: inherit; font-size: 14px; padding: 6px 8px; border: 1px solid #9aa1a9;
+              border-radius: 5px; }
+ .browser { border: 1px solid var(--line); border-radius: 6px; max-height: 360px; overflow: auto; }
+ .browser div { padding: 5px 10px; cursor: pointer; border-bottom: 1px solid #eef0f2; }
+ .browser div:hover { background: #eef4fb; }
+ .browser div.chosen { background: #dbe8f7; font-weight: 600; }
+ .browser .up { color: var(--muted); }
+ .errors { font-size: 13px; color: var(--removed); }
+ .legend.warn-hint { color: var(--uncertain); font-weight: 600; margin-bottom: 6px; overflow-wrap: anywhere; }
+ .legend.warn-hint ul { margin: 4px 0 0; padding-left: 20px; font-weight: 400; }
+ /* Home */
+ .home { display: flex; flex-direction: column; gap: 16px; max-width: 420px; margin: 80px auto; }
+ button.big { font-size: 18px; padding: 18px; }
+ /* Curation */
+ .bar { position: sticky; top: 0; background: white; padding: 8px 0; z-index: 1; border-bottom: 1px solid var(--line); }
+ .tabs button { margin-right: 6px; }
+ .tabs button.on { font-weight: 600; border-width: 2px; }
+ .tabs .uncertain.on { border-color: var(--uncertain); } .tabs .kept.on { border-color: var(--kept); }
+ .tabs .removed.on { border-color: var(--removed); }
+ .nav { margin-top: 8px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+ .legend { color: var(--muted); font-size: 13px; }
+ .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 10px; margin-top: 10px; }
+ .tile { border: 3px solid var(--line); border-radius: 7px; padding: 6px; font-size: 12px; }
+ .tile.kept { border-color: var(--kept); background: var(--kept-bg); }
+ .tile.removed { border-color: var(--removed); background: var(--removed-bg); }
+ .tile.uncertain { border-color: var(--uncertain); background: var(--uncertain-bg); }
+ .tile .name { font-weight: 600; overflow-wrap: anywhere; }
+ .tile svg { width: 100%; height: auto; display: block; background: white; }
+ .choices { display: flex; gap: 4px; margin: 4px 0; }
+ .choices button { flex: 1; font-size: 12px; padding: 3px 4px; }
+ .choices button.on.kept { background: var(--kept); color: white; border-color: var(--kept); }
+ .choices button.on.uncertain { background: var(--uncertain); color: white; border-color: var(--uncertain); }
+ .choices button.on.removed { background: var(--removed); color: white; border-color: var(--removed); }
+ details { color: var(--muted); margin-top: 3px; }
+ details table { border-collapse: collapse; margin-bottom: 4px; }
+ details td { padding: 0 6px 0 0; vertical-align: top; overflow-wrap: anywhere; }
+ #jsError { background: var(--removed); color: white; padding: 8px 16px; font-size: 14px; white-space: pre-wrap; }
+ /* What was loaded: stays at the top of the curation until closed */
+ .load-summary { display: flex; align-items: flex-start; gap: 12px; margin-top: 8px; padding: 10px 14px;
+                 background: #e8f0fa; border: 2px solid #1f5fa8; border-radius: 8px; font-size: 15px; color: #1d2125;
+                 overflow-wrap: anywhere; }
+ .load-summary span { flex: 1; }
+ .load-summary .change { margin-top: 6px; }
+ .updated { color: var(--uncertain); font-weight: 600; }
+ .legend.warn-hint li .change { font-weight: 400; color: #1d2125; margin-top: 2px; }
+ .load-summary ul { margin: 2px 0 0; padding-left: 22px; font-size: 14px; }
+ .load-summary button { padding: 0 8px; border: none; background: none; font-size: 16px; color: var(--muted); }
+ [hidden] { display: none !important; }
+</style></head>
+<body>
+<header><h1>GFET curation</h1><span class="info" id="info"></span></header>
+<div id="jsError" hidden></div>
+<main>
+
+<section id="home" hidden>
+  <div class="home">
+    <button class="primary big" id="newBtn">Curate a new dataset</button>
+    <button class="primary big" id="existingBtn">Open an existing curated dataset</button>
+  </div>
+</section>
+
+<section id="load" hidden>
+  <h2 id="loadTitle"></h2>
+  <p class="legend" id="loadText"></p>
+  <div class="row">
+    <input id="path" spellcheck="false" aria-label="Path">
+    <button id="pick"></button>
+  </div>
+  <div class="dialog-notice" id="dialogNotice" hidden><span class="spinner"></span>
+    <div>Opening the system dialog…<small>It can take a few seconds, and may open behind this window.</small></div></div>
+  <div class="browser" id="browser"></div>
+  <p class="legend" id="jsonHint"></p>
+  <button class="primary" id="openCurated" hidden>Open this JSON</button>
+  <div class="row"><button class="primary" id="openBtn"></button>
+    <button id="toCuration" hidden>Go to the curation</button>
+    <button id="homeBtn">‹ Back</button></div>
+  <div class="msg" id="loadMsg"></div>
+</section>
+
+<section id="curation" hidden>
+  <div class="bar">
+    <div class="tabs" id="tabs"></div>
+    <div class="nav">
+      <button id="prev">‹ Previous</button>
+      <span id="pageInfo"></span>
+      <button class="primary" id="next">Save and go on ›</button>
+      <button id="other">‹ Home</button>
+      <span class="legend">One plot per curve · solid: forward sweep · dashed: backward sweep · statuses saved in the
+        JSON on every page change</span>
+    </div>
+    <div class="load-summary" id="loadSummary" hidden><span id="loadSummaryText"></span>
+      <button id="loadSummaryClose" aria-label="Close">✕</button></div>
+    <div class="msg" id="curMsg"></div>
+  </div>
+  <div class="grid" id="grid"></div>
+</section>
+
+</main>
+
+<script>
+// Any error of the page is shown at the top, so that a problem is never silent
+function showError(text) { const b = document.getElementById("jsError"); b.hidden = false; b.textContent += `Error: ${text}\n`; }
+// Errors of scripts from elsewhere (browser extensions) arrive as "Script error." with no file: not the page's
+window.addEventListener("error", e => {
+  if (!e.filename || new URL(e.filename, location.href).origin !== location.origin) return;
+  showError(`${e.message} (line ${e.lineno})`);
+});
+window.addEventListener("unhandledrejection", e => showError(e.reason && e.reason.message || e.reason));
+const STATUSES = ["uncertain", "kept", "removed"];          // also the order of the curation phases
+const LABELS = {kept: "keep", uncertain: "uncertain", removed: "remove"};
+const HELP = {uncertain: "Mark each curve keep or remove; a curve left uncertain stays uncertain.",
+              kept: "Check the kept curves; send back to uncertain or remove the wrong ones.",
+              removed: "Check the removed curves; send back to uncertain or keep the wrong ones."};
+const COLOR = "#0072B2";
+const PAGE_SIZE = 24;
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+
+async function api(path, body) {
+  const r = await fetch(path, body === undefined ? {} :
+    {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)});
+  const data = await r.json();
+  if (!r.ok) throw new Error(data.error || r.statusText);
+  return data;
+}
+
+let state = null;                    // folder, json_path, counts (curves per status), n_entries, ...
+const cur = {phase: "uncertain", ids: [], page: 0, entries: [], choice: {}};
+
+const isJson = p => p.trim().toLowerCase().endsWith(".json");
+
+function showInfo() {
+  $("info").textContent = !(state && state.json_path) ? "" :
+    (state.folder ? `Data: ${state.folder} → ` : "") + `JSON: ${state.json_path} · ${state.n_entries} curves`;
+}
+
+/* ---------- Home: two choices, each with its own screen ---------- */
+const STEPS = {
+  data: {title: "Curate a new dataset",
+         text: () => "Choose the folder that holds the raw data. Its JSON always goes next to it, named after it " +
+                     "(data → data.json).",
+         kind: "folder", pick: "Browse folder…", button: "Load this folder"},
+  json: {title: "Open an existing curated dataset",
+         text: () => "Choose the JSON of a dataset curated before: the curation goes on where it was, and the statuses " +
+                     "are saved in it.",
+         kind: "json", pick: "Browse JSON…", button: "Open this JSON"},
+};
+let step = "data";
+const dirname = p => p.replace(/[\\/]+$/, "").replace(/[\\/][^\\/]*$/, "") || "/";
+
+function show(id) { for (const s of ["home", "load", "curation"]) $(s).hidden = s !== id; window.scrollTo(0, 0); }
+function showHome() { show("home"); $("loadSummary").hidden = true; }
+$("loadSummaryClose").onclick = () => { $("loadSummary").hidden = true; };
+
+function showStep(s, start) {
+  step = s; mergeConfirmed = null;
+  $("loadTitle").textContent = STEPS[s].title; $("loadText").textContent = STEPS[s].text();
+  $("pick").textContent = STEPS[s].pick; $("openBtn").textContent = STEPS[s].button;
+  $("loadMsg").textContent = ""; $("loadMsg").className = "msg"; $("toCuration").hidden = true;
+  show("load");
+  browseTo(start);
+}
+$("newBtn").onclick = () => showStep("data", state.folder || state.default_folder);
+$("existingBtn").onclick = () => showStep("json", state.json_path || dirname(state.folder || state.default_folder));
+$("homeBtn").onclick = showHome;
+
+let hintRequest = 0, curatedJson = null;
+async function setPath(p) {
+  $("path").value = p;
+  $("browser").querySelectorAll("[data-file]").forEach(el => el.classList.toggle("chosen", el.dataset.file === p));
+  $("jsonHint").className = "legend"; $("openCurated").hidden = true;
+  if (p !== mergeConfirmed) { mergeConfirmed = null; $("openBtn").textContent = STEPS[step].button; }
+  if (step === "json") {
+    $("openBtn").disabled = !isJson(p);
+    $("jsonHint").textContent = isJson(p) ? "" : "Click a JSON file in the list.";
+    return;
+  }
+  $("openBtn").disabled = true;  // until the server says whether this folder was curated before
+  const n = ++hintRequest;  // only the last answer is shown
+  const r = p.trim() ? await api("/api/json_path?path=" + encodeURIComponent(p.trim())).catch(() => null) : null;
+  if (n !== hintRequest) return;
+  $("jsonHint").textContent = !r ? "" : r.blocked || `The curves will be saved in ${r.json_path}.`;
+  $("jsonHint").className = r && r.blocked ? "legend warn-hint" : "legend";
+  curatedJson = r && r.blocked ? r.curated_json : null;
+  $("openCurated").hidden = !curatedJson;  // the JSON that already holds this folder, to go on with its curation
+  // a folder curated before, or a subfolder of one, is never loaded again
+  $("openBtn").disabled = !p.trim() || isJson(p) || !r || !!r.blocked;
+}
+
+async function browseTo(path) {
+  try {
+    const b = await api("/api/browse?path=" + encodeURIComponent(path));
+    const files = step === "json" ? b.files : [];
+    const rows = [];
+    if (b.parent !== null) rows.push(`<div class="up" data-dir="${esc(b.parent)}">↑ up</div>`);
+    for (const d of b.dirs) rows.push(`<div data-dir="${esc(d.path)}">📁 ${esc(d.name)}</div>`);
+    for (const f of files) rows.push(`<div data-file="${esc(f.path)}">📄 ${esc(f.name)}</div>`);
+    if (!b.dirs.length && !files.length) rows.push(`<div class="up">(no subfolder${step === "json" ? " or JSON file" : ""})</div>`);
+    $("browser").innerHTML = rows.join("");
+    $("browser").querySelectorAll("[data-dir]").forEach(el => el.onclick = () => browseTo(el.dataset.dir));
+    $("browser").querySelectorAll("[data-file]").forEach(el => el.onclick = () => setPath(el.dataset.file));
+    setPath(step === "json" && isJson(path) ? path : b.path);
+  } catch (e) { $("loadMsg").textContent = e.message; $("loadMsg").className = "msg error"; }
+}
+
+$("path").addEventListener("input", () => setPath($("path").value));
+$("path").addEventListener("keydown", e => { if (e.key === "Enter") browseTo($("path").value); });
+// The system dialog takes a few seconds to come up (macOS): say so, and allow one dialog at a time
+$("pick").onclick = async () => {
+  $("pick").disabled = true; $("dialogNotice").hidden = false;
+  $("loadMsg").className = "msg"; $("loadMsg").textContent = "";
+  try {
+    const r = await api("/api/pick", {kind: STEPS[step].kind, initial: $("path").value});
+    if (r.path) browseTo(r.path);
+  } catch (e) { $("loadMsg").textContent = e.message; $("loadMsg").className = "msg error"; }
+  $("pick").disabled = false; $("dialogNotice").hidden = true;
+};
+$("toCuration").onclick = () => openPhase("uncertain");
+// Subfolders curated before: their JSON files are listed first, and merged only on a second click
+let mergeConfirmed = null;  // the folder whose merge was confirmed
+$("openBtn").onclick = async () => {
+  const path = $("path").value;
+  if (step === "data" && mergeConfirmed !== path) {
+    $("openBtn").disabled = true;
+    let subs = [], json_path = "";
+    try {
+      subs = (await api("/api/sub_jsons?path=" + encodeURIComponent(path.trim()))).sub_jsons;
+      json_path = (await api("/api/json_path?path=" + encodeURIComponent(path.trim()))).json_path;
+    } catch (e) { $("loadMsg").className = "msg error"; $("loadMsg").textContent = e.message; $("openBtn").disabled = false; return; }
+    if (subs.length) {
+      mergeConfirmed = path;
+      $("jsonHint").className = "legend warn-hint";
+      $("jsonHint").innerHTML = `⚠ ${subs.length} subfolder${subs.length > 1 ? "s" : ""} of this folder ` +
+        `${subs.length > 1 ? "were" : "was"} already curated. ${subs.length > 1 ? "Their" : "Its"} JSON will be used, ` +
+        `merged into ${esc(json_path)}, then deleted:` + htmlList(subs.map(s => s.json));
+      $("openBtn").textContent = "Load and merge"; $("openBtn").disabled = false;
+      return;
+    }
+  }
+  load(path);
+};
+$("openCurated").onclick = () => { step = "json"; $("openCurated").hidden = true; load(curatedJson); };
+
+const htmlList = items => "<ul>" + items.map(i => `<li>${esc(i)}</li>`).join("") + "</ul>";
+// The new and deleted folders and files found by a check against a data folder (an HTML text)
+// simple: short labels, without counts (the summary at the top of the curation)
+function changesHtml(c, simple = false) {
+  let out = "";
+  for (const [label, note, items] of [["New folders", " (added as uncertain)", c.added_folders],
+                                      ["New files", " (added as uncertain)", c.added_files],
+                                      ["Deleted folders", " (taken out)", c.deleted_folders],
+                                      ["Deleted files", " (taken out)", c.deleted_files]])
+    if (items.length) out += `<div class="change">${label}${simple ? "" : `${note} (${items.length})`}:` +
+      `${htmlList(items)}</div>`;
+  return out;
+}
+// What the check of a JSON against its data folder found (an HTML text)
+function checkHtml(r) {
+  const c = r.check, list = htmlList;
+  let out = `Opened ${esc(r.json_path)}: ${r.n_entries} curves from ${r.n_files} files. `;
+  if (!c.found) return out + (c.folder ?
+    `<b>⚠ Its data folder was not found (${esc(c.folder)}):</b> the JSON is opened as it is, without being checked.` :
+    "<b>⚠ This JSON does not say which data folder it comes from</b> (made by an older version of the app): it is " +
+    "opened as it is, without being checked.");
+  if (!c.updated) out += `It matches its data folder ${esc(c.folder)}: nothing new, nothing deleted.`;
+  else {
+    out += `<b>The JSON was updated to match its data folder ${esc(c.folder)}:</b> what no longer exists there was ` +
+      "taken out of it, and what is new was added as uncertain.";
+    out += changesHtml(c);
+    if (![c.added_folders, c.added_files, c.deleted_folders, c.deleted_files].some(l => l.length))
+      out += " (No file was added or deleted: the content of some files changed.)";
+  }
+  const errors = Object.entries(r.errors);
+  if (errors.length) out += `<div class="change">⚠ ${errors.length} files of the data folder cannot be read: the ` +
+    "curves the JSON already had for them are kept as they are, and new ones are not added:" +
+    `${list(errors.map(([p, m]) => `${p}: ${m}`))}</div>`;
+  return out;
+}
+
+async function load(path) {
+  $("openBtn").disabled = true;
+  $("loadMsg").className = "msg"; $("loadMsg").textContent = step === "json" ? "Opening…" : "Loading…";
+  try {
+    const r = await api("/api/open", {path});
+    state = {...state, ...r}; showInfo();
+    const errors = Object.entries(r.errors);
+    if (step === "json") {  // a JSON: always to the curation, with what was checked against its data folder
+      await openPhase("uncertain");
+      $("loadSummaryText").innerHTML = checkHtml(r); $("loadSummary").hidden = false;
+      setPath($("path").value);
+      return;
+    }
+    let msg = step === "data" ? `Loaded ${r.n_entries} curves from ${r.n_files} files into ${r.json_path}.` :
+      `Opened ${r.json_path}: ${r.n_entries} curves from ${r.n_files} files.`;
+    let mergedHtml = "";
+    if (r.merged.length) {  // short: which JSON files were merged, and only those updated with what changed
+      mergedHtml = `<div class="change">Merged the JSON of ${r.merged.length} subfolder` +
+        `${r.merged.length > 1 ? "s" : ""} curated before, then deleted.</div>` +
+        r.merged.filter(s => s.updated).map(s => `<div class="change"><span class="updated">⚠ ${esc(s.json)} ` +
+          `updated:</span>${changesHtml(s, true) || " the content of some files changed."}</div>`).join("");
+    }
+    if (errors.length) msg += ` ${errors.length} files could not be read (skipped):`;
+    $("loadMsg").innerHTML = esc(msg) + (errors.length ? "<div class='errors'>" +
+      errors.map(([p, m]) => `${esc(p)}: ${esc(m)}`).join("<br>") + "</div>" : "");
+    if (errors.length) $("toCuration").hidden = false;  // let the errors be read first
+    else {  // the summary stays at the top of the curation until it is closed, so that it can be read
+      await openPhase("uncertain");
+      $("loadSummaryText").innerHTML = esc(msg) + mergedHtml; $("loadSummary").hidden = false;
+    }
+  } catch (e) { $("loadMsg").className = "msg error"; $("loadMsg").textContent = e.message; }
+  setPath($("path").value);  // enables the button again when the path allows it
+}
+
+/* ---------- 2. Curation, one curve per plot ---------- */
+function nPages() { return Math.max(1, Math.ceil(cur.ids.length / PAGE_SIZE)); }
+
+async function saveChoices() {
+  const statuses = {};
+  for (const e of cur.entries) if (cur.choice[e.id] !== e.status) statuses[e.id] = cur.choice[e.id];
+  if (!Object.keys(statuses).length) return 0;
+  const r = await api("/api/status", {statuses});
+  for (const e of cur.entries) e.status = cur.choice[e.id];
+  state.counts = r.counts;
+  return r.changed;
+}
+
+async function go(action) {      // saves the page, then runs action(); a failed save stays on the page
+  try { const n = await saveChoices(); await action(); if (n) $("curMsg").textContent = `${n} curves changed status (saved).`; }
+  catch (e) { $("curMsg").className = "msg error"; $("curMsg").textContent = "Not saved: " + e.message; }
+}
+
+async function openPhase(phase) {  // the curves of a phase are fixed when it is opened
+  cur.phase = phase;
+  cur.ids = (await api("/api/ids?status=" + phase)).ids;
+  show("curation");
+  await showPage(0);
+}
+
+async function showPage(page) {
+  cur.page = Math.min(Math.max(page, 0), nPages() - 1);
+  const ids = cur.ids.slice(cur.page * PAGE_SIZE, (cur.page + 1) * PAGE_SIZE);
+  cur.entries = ids.length ? (await api("/api/entries", {ids})).entries : [];
+  cur.choice = Object.fromEntries(cur.entries.map(e => [e.id, e.status]));
+  $("curMsg").className = "msg"; $("curMsg").textContent = "";
+  $("tabs").innerHTML = STATUSES.map(s => `<button class="${s}${s === cur.phase ? " on" : ""}" data-s="${s}">` +
+    `${s} (${state.counts[s]})</button>`).join("") + ` <span class="legend">${HELP[cur.phase]}</span>`;
+  $("tabs").querySelectorAll("button").forEach(b => b.onclick = () => go(() => openPhase(b.dataset.s)));
+  $("pageInfo").textContent = `Page ${cur.page + 1} / ${nPages()} of the ${cur.ids.length} curves ${cur.phase} ` +
+    "when this tab was opened";
+  $("prev").disabled = cur.page === 0;
+  const later = STATUSES.slice(STATUSES.indexOf(cur.phase) + 1);
+  const last = cur.page === nPages() - 1;
+  $("next").textContent = !last ? "Save and go on ›" : later.length ? `Save and go to the ${later[0]} curves ›` : "Save";
+  $("grid").innerHTML = cur.entries.length ? cur.entries.map(tile).join("") :
+    `<p>No ${cur.phase} curve when this tab was opened.</p>`;
+  $("grid").querySelectorAll(".choices button").forEach(b => b.onclick = () => {
+    cur.choice[+b.dataset.id] = b.dataset.s;
+    const t = b.closest(".tile");
+    t.className = "tile " + b.dataset.s;
+    t.querySelectorAll(".choices button").forEach(x => x.classList.toggle("on", x === b));
+  });
+  window.scrollTo(0, 0);
+}
+
+function tile(e) {
+  const choices = ["kept", "uncertain", "removed"].map(s =>
+    `<button class="${s}${e.status === s ? " on" : ""}" data-id="${e.id}" data-s="${s}">${LABELS[s]}</button>`).join("");
+  const header = Object.entries(e.header).map(([k, v]) => `<tr><td>${esc(k)}</td><td>${esc(v)}</td></tr>`).join("");
+  return `<div class="tile ${e.status}"><div class="name">${esc(e.path)} · ${esc(e.channel)}</div>` +
+    `<div class="choices">${choices}</div>${plot(e)}` +
+    `<details><summary>File header</summary><table>${header}</table></details></div>`;
+}
+
+$("prev").onclick = () => go(() => showPage(cur.page - 1));
+$("next").onclick = () => go(async () => {
+  const later = STATUSES.slice(STATUSES.indexOf(cur.phase) + 1);
+  if (cur.page < nPages() - 1) await showPage(cur.page + 1);
+  else if (later.length) await openPhase(later[0]);
+  else { await showPage(cur.page); $("curMsg").textContent = "All tabs checked: the curation pass is done."; }
+});
+$("other").onclick = () => go(async () => showHome());
+window.addEventListener("beforeunload", e => {
+  if (cur.entries.some(x => cur.choice[x.id] !== x.status)) { e.preventDefault(); e.returnValue = ""; }
+});
+
+/* ---------- Plot of one curve (SVG): forward sweep solid, backward dashed, current in µA ---------- */
+function niceTicks(lo, hi, n = 5) {
+  const raw = (hi - lo) / n, mag = 10 ** Math.floor(Math.log10(raw));
+  const step = [1, 2, 2.5, 5, 10].map(m => m * mag).find(s => s >= raw);
+  const ticks = [];
+  for (let v = Math.ceil(lo / step) * step; v <= hi + 1e-9 * step; v += step) ticks.push(+v.toPrecision(12));
+  return ticks;
+}
+
+function plot(e, W = 340, H = 210) {
+  const L = 46, R = 8, T = 8, B = 30;
+  const lines = [[e.V_for, e.I_for, false], [e.V_back, e.I_back, true]].map(([V, I, back]) => [V, I.map(i => i * 1e6), back, COLOR]);
+  let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;   // (no Math.min(...): long arrays overflow)
+  for (const [V, I] of lines) {
+    for (const v of V) { if (v < x0) x0 = v; if (v > x1) x1 = v; }
+    for (const i of I) { if (i < y0) y0 = i; if (i > y1) y1 = i; }
+  }
+  if (x1 === x0) { x0 -= 1; x1 += 1; }
+  const pad = (y1 - y0) * 0.05 || Math.abs(y0) * 0.05 || 1e-3; y0 -= pad; y1 += pad;
+  const X = v => L + (v - x0) / (x1 - x0) * (W - L - R), Y = i => H - B - (i - y0) / (y1 - y0) * (H - T - B);
+  const out = [`<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" font-size="9" fill="#5f6670">`,
+    `<rect x="${L}" y="${T}" width="${W - L - R}" height="${H - T - B}" fill="none" stroke="#b5bbc2"/>`];
+  for (const v of niceTicks(x0, x1)) out.push(`<line x1="${X(v)}" x2="${X(v)}" y1="${H - B}" y2="${H - B + 3}" stroke="#b5bbc2"/>` +
+    `<text x="${X(v)}" y="${H - B + 12}" text-anchor="middle">${v}</text>`);
+  for (const i of niceTicks(y0, y1)) out.push(`<line x1="${L - 3}" x2="${L}" y1="${Y(i)}" y2="${Y(i)}" stroke="#b5bbc2"/>` +
+    `<text x="${L - 5}" y="${Y(i) + 3}" text-anchor="end">${i}</text>`);
+  out.push(`<text x="${(L + W - R) / 2}" y="${H - 4}" text-anchor="middle">V (V)</text>` +
+    `<text transform="translate(10 ${(T + H - B) / 2}) rotate(-90)" text-anchor="middle">I (µA)</text>`);
+  for (const [V, I, back, color] of lines) {
+    const pts = V.map((v, k) => `${X(v).toFixed(1)},${Y(I[k]).toFixed(1)}`).join(" ");
+    out.push(`<polyline points="${pts}" fill="none" stroke="${color}" stroke-width="1.3"` +
+      `${back ? ' stroke-dasharray="4 3" opacity="0.75"' : ""}/>`);
+  }
+  return out.join("") + "</svg>";
+}
+
+/* ---------- Start ---------- */
+(async () => {
+  state = await api("/api/state"); showInfo();
+  if (state.json_path) openPhase("uncertain");    // page reloaded while data are loaded
+  else showHome();
+})();
+</script>
+</body></html>
