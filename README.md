@@ -12,7 +12,7 @@ versions are built but not yet tested).
 On the [Releases page](https://github.com/lemieux-lab/gfet-curation/releases/latest), download the file for your
 computer. The app is not signed (no paid developer account), so the system warns the first time only.
 
-**macOS** (Apple Silicon and Intel): `label-transfer-curves-<version>-universal.dmg`
+**macOS** (Apple Silicon and Intel): `label-transfer-curves-<version>-macos.dmg`
 1. Open it and drag **Label transfer curves** into **Applications**.
 2. The first time only, macOS blocks it. Open it once (double-click, then *Done*), then in **System Settings ›
    Privacy & Security**, click **Open Anyway** next to "Label transfer curves was blocked", and confirm. From then on
@@ -27,7 +27,7 @@ computer. The app is not signed (no paid developer account), so the system warns
 
 To remove the app, delete the folder.
 
-**Linux** (64-bit): `label-transfer-curves-<version>-linux-x86_64.AppImage`. Make it executable once
+**Linux** (64-bit): `label-transfer-curves-<version>-linux.AppImage`. Make it executable once
 (`chmod +x label-transfer-curves-*.AppImage`, or *Properties › Allow executing file as program*), then double-click it.
 On recent Ubuntu, AppImages need `libfuse2` (`sudo apt install libfuse2`).
 

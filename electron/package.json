@@ -1,6 +1,6 @@
 {
   "name": "gfet-label",
-  "version": "0.1.3",
+  "version": "0.1.4",
   "description": "Label GFET transfer curves (keep / uncertain / remove) and save one JSON per data file",
   "main": "main.js",
   "private": true,
@@ -35,12 +35,12 @@
       ],
       "category": "public.app-category.education",
       "identity": "-",
-      "hardenedRuntime": false
+      "hardenedRuntime": false,
+      "artifactName": "label-transfer-curves-${version}-macos.${ext}"
     },
     "dmg": {
       "title": "Label transfer curves"
     },
-    "artifactName": "label-transfer-curves-${version}-${arch}.${ext}",
     "win": {
       "target": [
         "zip"
@@ -52,7 +52,7 @@
         "AppImage"
       ],
       "category": "Science",
-      "artifactName": "label-transfer-curves-${version}-linux-${arch}.${ext}"
+      "artifactName": "label-transfer-curves-${version}-linux.${ext}"
     }
   }
 }
