@@ -91,4 +91,5 @@ reference: the CSV is rebuilt from them.
 - [renderer/](renderer/): the page (labeling, plots), it holds the labels in memory until they are downloaded.
 - [src/model.js](src/model.js): the model (its own random forest: no package needed), run in a thread of its own by [src/modelWorker.js](src/modelWorker.js).
 - [src/rawFile.js](src/rawFile.js): reads a raw data file;
-  [src/files.js](src/files.js): folders, JSON files, writing (the JSON files and labels.csv).
+  [src/files.js](src/files.js): folders, JSON files, writing (the JSON files and labels.csv);
+  [src/tempData.js](src/tempData.js): the app's internal files in a temporary folder, deleted when it closes (nothing kept).

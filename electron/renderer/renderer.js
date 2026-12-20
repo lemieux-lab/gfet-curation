@@ -140,7 +140,7 @@ const PALETTE = ["#0072B2", "#D55E00", "#009E73", "#CC79A7", "#E69F00", "#56B4E9
 const GROUP_FIELDS = ["Channel", "header:Date", "header:PBS_concentration", "header:Soaking_time"];
 const fieldValue = ({item, curve}, f) => f.startsWith("header:") ? item.header[f.slice(7)] ?? "" : curve[f];
 const fieldName = f => f.replace(/^header:/, "");
-let groupBy = JSON.parse(localStorage.getItem("groupBy") || "[]");  // remembered by the app
+let groupBy = [];  // the fields checked (not kept when the app closes: it keeps nothing)
 let groups = [];  // the plots of the tab: [[{item, curve}, ...], ...]
 
 // The voltage sweep of each curve: two curves have the same sweep when their forward voltages are the same and their
@@ -188,7 +188,6 @@ function showFields() {
     '<input type="checkbox" checked disabled> Gate voltage sweep</label>' + fields.map(box).join("");
   $("fields").querySelectorAll("input:not([disabled])").forEach(b => b.onchange = () => {
     groupBy = [...$("fields").querySelectorAll("input:checked:not([disabled])")].map(x => x.value);
-    localStorage.setItem("groupBy", JSON.stringify(groupBy));
     page = 0; makeGroups(); showPage();
   });
 }

@@ -5,6 +5,18 @@ const fs = require("fs");
 const path = require("path");
 const {Worker} = require("worker_threads");
 const {loadPaths, writeJson, writeLabelsCsv} = require("./src/files");
+const {cleanStale, makeTempDataDir, removeDir, removeAfterExit} = require("./src/tempData");
+
+// Nothing kept between launches (see src/tempData.js): the internal files go into a temporary folder of this launch,
+// set before anything is written, and deleted when the app closes (and again once it has exited)
+const tmpRoot = app.getPath("temp");
+cleanStale(tmpRoot);
+const dataDir = makeTempDataDir(tmpRoot);
+app.setPath("userData", dataDir);
+app.setPath("sessionData", dataDir);
+app.setPath("crashDumps", path.join(dataDir, "crashes"));
+app.setAppLogsPath(path.join(dataDir, "logs"));
+app.on("will-quit", () => { removeDir(dataDir); removeAfterExit(dataDir); });
 
 let win;
 let unsaved = false;  // labels changed since the last download: closing the window asks first

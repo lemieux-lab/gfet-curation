@@ -31,6 +31,9 @@ To remove the app, delete the folder.
 (`chmod +x label-transfer-curves-*.AppImage`, or *Properties › Allow executing file as program*), then double-click it.
 On recent Ubuntu, AppImages need `libfuse2` (`sudo apt install libfuse2`).
 
+The app keeps nothing on the computer between launches: its internal files (caches) go into a temporary folder,
+deleted when it closes. It writes only the JSON files and `labels.csv`, where you download them.
+
 Usage, JSON format and code: [electron/README.md](electron/README.md).
 
 ## For developers
