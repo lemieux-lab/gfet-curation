@@ -1,6 +1,6 @@
 {
   "name": "gfet-label",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Label GFET transfer curves (keep / uncertain / remove) and save one JSON per data file",
   "main": "main.js",
   "private": true,
@@ -44,18 +44,9 @@
     "artifactName": "label-transfer-curves-${version}-${arch}.${ext}",
     "win": {
       "target": [
-        "nsis",
-        "portable"
-      ]
-    },
-    "nsis": {
-      "artifactName": "label-transfer-curves-${version}-windows-setup.${ext}",
-      "oneClick": false,
-      "perMachine": false,
-      "allowToChangeInstallationDirectory": true
-    },
-    "portable": {
-      "artifactName": "label-transfer-curves-${version}-windows-portable.${ext}"
+        "zip"
+      ],
+      "artifactName": "label-transfer-curves-${version}-windows.${ext}"
     },
     "linux": {
       "target": [

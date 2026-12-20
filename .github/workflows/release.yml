@@ -65,7 +65,6 @@ jobs:
           path: |
             electron/dist/*.dmg
             electron/dist/*.zip
-            electron/dist/*.exe
             electron/dist/*.AppImage
           if-no-files-found: error
 
