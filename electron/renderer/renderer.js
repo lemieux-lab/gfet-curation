@@ -5,7 +5,7 @@ const BUTTONS = {kept: "keep", uncertain: "uncertain", removed: "remove"};
 const HELP = {uncertain: "Label each curve: keep it, or remove it. The tiles stay on the page until you change tab.",
               kept: "Check the kept curves: send the wrong ones back to uncertain, or remove them.",
               removed: "Check the removed curves: send the wrong ones back to uncertain, or keep them."};
-const MODEL_HELP = " The curves sorted by the model come first, the least sure first: a click on a label confirms or " +
+const MODEL_HELP = " The curves labeled by the model come first, the least sure first: a click on a label confirms or " +
                    "corrects one.";
 const PAGE_SIZE = 24;
 const $ = id => document.getElementById(id);
@@ -160,7 +160,7 @@ function sweepOf(c) {
 
 function openTab(t) {
   tab = t; page = 0;
-  // the curves sorted by the model first, the least sure first; then the others, in their order
+  // the curves labeled by the model first, the least sure first; then the others, in their order
   const sureness = c => byModel(c) ? c.Confidence : 2;
   tabCurves = allCurves().filter(({curve}) => curve.Label === t).map((x, k) => [x, k])
     .sort(([a, i], [b, j]) => sureness(a.curve) - sureness(b.curve) || i - j).map(([x]) => x);
@@ -284,7 +284,7 @@ $("model").onclick = async () => {
       (r.accuracy === null ? "Too few examples to estimate its accuracy (3 of each label are needed). " :
         `Estimated accuracy: ${Math.round(r.accuracy * 100)}% (cross-validation). `) +
       `${unsure ? `${plural(unsure, "curve")} less than 70% sure. ` : ""}` +
-      "Check its labels in the kept and removed tabs: its curves come first, the least sure first.");
+      "Check its labels in the kept and removed tabs: the curves labeled by the model come first, the least sure first.");
     openTab(kept ? "kept" : "removed");
   } catch (e) { showMsg("The model could not run: " + esc(e.message), true); }
   $("model").disabled = false;

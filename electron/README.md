@@ -28,7 +28,7 @@ npm test      # tests of the reading and writing of the files
    1 mV) go on the same plot. Each curve of a plot has its colour and its own labels; a removed one fades.
 3. **Sort uncertain with a model** (optional): trains a model (a random forest) on the curves kept and removed by hand,
    then sorts the uncertain curves, and those it sorted before, into kept or removed. Each gets a badge
-   `model 83%`, its confidence; in each tab they come first, the least sure first. A click on a label confirms or
+   `model 83%`, its confidence; in each tab, the curves labeled by the model come first, the least sure first. A click on a label confirms or
    corrects one: it is then labeled by hand. The message gives the accuracy of the model, estimated by
    cross-validation (with 3 examples of each label or more). It needs at least one curve kept and one removed by
    hand; the more, the better.
