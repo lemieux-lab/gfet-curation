@@ -1,6 +1,6 @@
 {
   "name": "gfet-label",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "description": "Label GFET transfer curves (keep / uncertain / remove) and save one JSON per data file",
   "main": "main.js",
   "private": true,
