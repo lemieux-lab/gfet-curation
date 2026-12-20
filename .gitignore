@@ -1,8 +1,6 @@
 data/
-__pycache__/
-*.egg-info/
+node_modules/
 # the slides (Quarto); their PDF is user_guide.pdf
 slides/
 .quarto/
 .DS_Store
-node_modules/

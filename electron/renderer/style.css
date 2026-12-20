@@ -64,3 +64,21 @@ button.model { background: #6a3d9a; border-color: #6a3d9a; color: white; font-we
 button.model:hover { background: #55307c; }
 .by-model { display: inline-block; margin-left: 6px; padding: 0 5px; border-radius: 3px; background: #6a3d9a;
             color: white; font-size: 11px; font-weight: 600; white-space: nowrap; }
+
+/* Grouping: the fields to check, and the curves of a grouped plot, one row each */
+.fields { margin-top: 10px; display: flex; gap: 10px 22px; flex-wrap: wrap; align-items: center; font-size: 16px; }
+.fields > span { font-weight: 600; }
+.fields label { cursor: pointer; white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; }
+.fields input { width: 18px; height: 18px; margin: 0; cursor: pointer; }
+.fields input:disabled { cursor: default; }
+.tile .name small { color: var(--muted); font-weight: 400; }
+.tile.group { background: white; }
+.curve-row { display: flex; align-items: center; gap: 6px; padding: 2px 4px; border-radius: 4px; margin-top: 2px;
+             border-left: 4px solid var(--line); }
+.curve-row.kept { background: var(--kept-bg); border-left-color: var(--kept); }
+.curve-row.removed { background: var(--removed-bg); border-left-color: var(--removed); }
+.curve-row.uncertain { background: var(--uncertain-bg); border-left-color: var(--uncertain); }
+.tile svg.swatch { flex: none; width: 14px; height: 4px; background: none; }
+.curve-row .curve-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.curve-row .choices { flex: none; width: 190px; margin: 0; }
+.curve-row .choices button { padding: 1px 3px; font-size: 11px; }

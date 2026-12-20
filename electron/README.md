@@ -16,8 +16,16 @@ npm test      # tests of the reading and writing of the files
 
 1. Open **data files** (`.txt`), or folders of them (subfolders included), or **JSON files** downloaded before, or
    folders of them: click a box of the home page, or drop files or folders on it. *Add data…* / *Add JSON…* add more
-   later. A file given twice is loaded once; a file that cannot be read is listed with the reason.
-2. Label the curves: the tabs *uncertain* / *kept* / *removed* list the curves of each label.
+   later. A file that cannot be read is listed with the reason.
+
+   **A data file is loaded once**, however it comes: given twice, in a folder and in one of its subfolders (in any
+   order), or as a data file and as its JSON. Its JSON goes into the folders of the biggest folder given (B, then A
+   holding B: `A/B/...`, like the rest of A). Its labels are merged curve by curve: a label by hand wins over one by
+   the model, which wins over uncertain.
+2. Label the curves: the tabs *uncertain* / *kept* / *removed* list the curves of each label. To see several curves
+   on one plot, check the fields they must share: *Channel*, *Date* (and *PBS_concentration*, *Soaking_time* when the
+   files have them). *Gate voltage sweep* is always checked: only curves with the same sweep (same voltages, within
+   1 mV) go on the same plot. Each curve of a plot has its colour and its own labels; a removed one fades.
 3. **Sort uncertain with a model** (optional): trains a model (a random forest) on the curves kept and removed by hand,
    then sorts the uncertain curves, and those it sorted before, into kept or removed. Each gets a badge
    `model 83%`, its confidence; in each tab they come first, the least sure first. A click on a label confirms or
@@ -31,7 +39,7 @@ npm test      # tests of the reading and writing of the files
    folder exists, only the JSON files of the same name are replaced, after asking. The app also asks before closing
    when labels were not downloaded.
 
-A JSON of the older Python app (one JSON for a whole folder) can also be opened: it is split into one JSON per data
+A JSON of the older (Python) version of the app (one JSON for a whole folder) can also be opened: it is split into one JSON per data
 file, its statuses as labels.
 
 ## JSON format (one per data file)
@@ -50,7 +58,6 @@ file, its statuses as labels.
 - [main.js](main.js): the main process: the window, the system dialogs, reading and writing the files.
 - [preload.js](preload.js): the only functions the page can call (`window.gfet`); the page has no access to Node.
 - [renderer/](renderer/): the page (labeling, plots), it holds the labels in memory until they are downloaded.
-- [src/model.js](src/model.js): the model (same features as `gfet_curation/model.py`, its own random forest: no
-  package needed), run in a thread of its own by [src/modelWorker.js](src/modelWorker.js).
-- [src/rawFile.js](src/rawFile.js): reads a raw data file (same result as `gfet_curation/raw_files.py`);
+- [src/model.js](src/model.js): the model (its own random forest: no package needed), run in a thread of its own by [src/modelWorker.js](src/modelWorker.js).
+- [src/rawFile.js](src/rawFile.js): reads a raw data file;
   [src/files.js](src/files.js): folders, JSON files, writing.

@@ -1,4 +1,4 @@
-// Plot of a transfer curve (SVG text): forward sweep solid, backward dashed, current in µA
+// Plot of transfer curves (SVG text): forward sweep solid, backward dashed, current in µA
 function niceTicks(lo, hi, n = 5) {
   const raw = (hi - lo) / n, mag = 10 ** Math.floor(Math.log10(raw));
   const step = [1, 2, 2.5, 5, 10].map(m => m * mag).find(s => s >= raw);
@@ -7,9 +7,11 @@ function niceTicks(lo, hi, n = 5) {
   return ticks;
 }
 
-function plotCurve(c, color = "#0072B2", W = 340, H = 210) {
+// curves: [{c: a curve, color, faded}, ...], on the same axes (a faded one: removed, in a group)
+function plotCurves(curves, W = 340, H = 210) {
   const L = 46, R = 8, T = 8, B = 30;
-  const lines = [[c.V_for, c.I_for, false], [c.V_back, c.I_back, true]].map(([V, I, back]) => [V, I.map(i => i * 1e6), back]);
+  const lines = curves.flatMap(({c, color, faded}) => [[c.V_for, c.I_for, false], [c.V_back, c.I_back, true]]
+    .map(([V, I, back]) => [V, I.map(i => i * 1e6), back, color, faded]));
   let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;  // (no Math.min(...): long arrays overflow)
   for (const [V, I] of lines) {
     for (const v of V) { if (v < x0) x0 = v; if (v > x1) x1 = v; }
@@ -26,10 +28,12 @@ function plotCurve(c, color = "#0072B2", W = 340, H = 210) {
     `<text x="${L - 5}" y="${Y(i) + 3}" text-anchor="end">${i}</text>`);
   out.push(`<text x="${(L + W - R) / 2}" y="${H - 4}" text-anchor="middle">V (V)</text>` +
     `<text transform="translate(10 ${(T + H - B) / 2}) rotate(-90)" text-anchor="middle">I (µA)</text>`);
-  for (const [V, I, back] of lines) {
+  for (const [V, I, back, color, faded] of lines) {
     const pts = V.map((v, k) => `${X(v).toFixed(1)},${Y(I[k]).toFixed(1)}`).join(" ");
     out.push(`<polyline points="${pts}" fill="none" stroke="${color}" stroke-width="1.3"` +
-      `${back ? ' stroke-dasharray="4 3" opacity="0.75"' : ""}/>`);
+      `${back ? ' stroke-dasharray="4 3"' : ""} opacity="${faded ? 0.15 : back ? 0.75 : 1}"/>`);
   }
   return out.join("") + "</svg>";
 }
+
+const plotCurve = c => plotCurves([{c, color: "#0072B2"}]);

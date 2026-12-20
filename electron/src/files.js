@@ -38,7 +38,7 @@ function checkCurve(c, where) {
   if (missing.length) throw new Error(`${where} has no ${missing.join(", ")}: not a JSON of this app?`);
   for (const f of CURVE_FIELDS.slice(1))
     if (!Array.isArray(c[f]) || !c[f].every(Number.isFinite)) throw new Error(`${where}: ${f} is not a list of numbers`);
-  const label = c.Label ?? c.Status ?? c.status;  // Status: the JSON of the older (Python) app
+  const label = c.Label ?? c.Status ?? c.status;  // Status: the JSON of the older (Python) version of the app
   const curve = {Channel: String(c.Channel), Label: LABELS.includes(label) ? label : "uncertain"};
   if (curve.Label !== "uncertain" && (c.Curated_by ?? c.sorted_by) === "model" && Number.isFinite(c.Confidence))
     Object.assign(curve, {Curated_by: "model", Confidence: c.Confidence});  // sorted by the model, to be checked

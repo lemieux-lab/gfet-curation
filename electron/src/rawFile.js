@@ -1,4 +1,4 @@
-// Reads one raw GFET data file (a port of gfet_curation/raw_files.py).
+// Reads one raw GFET data file.
 //
 // Raw file layout (as written by the measurement software):
 //   line 1      tab-separated "key:value" items (Device ID, Date, SMU Channel, V_gate(start), V_ds, ...)
