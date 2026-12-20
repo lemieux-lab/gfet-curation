@@ -1,0 +1,252 @@
+---
+title: "Label transfer curves"
+subtitle: "A desktop app to label GFET transfer curves, built with Electron"
+author: "Léa Kaufmann (& Claude"
+date: 2026-12-20
+date-format: "MMMM D, YYYY"
+format:
+  revealjs:
+    width: 1400
+    height: 900
+    slide-number: true
+    transition: none
+    auto-stretch: false
+    css: style.css
+---
+
+## Download the app: nothing to install {.center}
+
+The app is built with [Electron](https://www.electronjs.org).
+From [github.com/lemieux-lab/gfet-curation/releases](https://github.com/lemieux-lab/gfet-curation/releases/latest),
+download the file for your computer from the **latest version**. The app is not signed, so the system warns **the first time only**.
+
+| | File | Then |
+|---|---|---|
+| **macOS** (Apple Silicon, Intel) | `…-macos.dmg` | Open it, drag the app into **Applications**, double-click it. The first time, macOS blocks it: see the next slide |
+| **Windows** (64-bit) | `…-windows.zip` | Extract it, then double-click **Label transfer curves.exe**: see slide 4 |
+| **Linux** (64-bit) | `…-linux.AppImage` | Make it executable, then double-click it: see slide 5 |
+
+From then on, it opens with a double-click, like any app. It keeps nothing on the computer: its internal files go into a
+temporary folder, deleted when it closes.
+
+::: {.trademark}
+Electron and the Electron logo are trademarks of the [OpenJS Foundation](https://openjsf.org); their use here does not
+imply any affiliation with or endorsement by it.
+:::
+
+## macOS, the first time: Open Anyway {.center}
+
+:::: {.columns}
+::: {.column width="34%"}
+![](images/macos-not-opened.png){width=88%}
+
+**1.** macOS cannot verify the app (it is not signed): click **Done**, *not* Move to Trash.
+:::
+::: {.column width="66%"}
+![](images/macos-open-anyway.png){width=100%}
+
+**2.** Open **System Settings › Privacy & Security**, scroll down to *Security*, click **Open Anyway** and confirm
+with your password or Touch ID.
+
+**3.** Open the app again and click **Open**. From then on, it opens with a double-click.
+:::
+::::
+
+## Windows: extract the zip, then Run anyway {.center}
+
+| | What to do |
+|---|---|
+| **1. Extract** | Right-click `…-windows.zip` › **Extract All…**, choose where (Desktop, a USB key…), click **Extract**. Double-clicking the zip only shows what is inside: the app does not run from there |
+| **2. Open** | In the folder it made, double-click **Label transfer curves.exe** (the other files are part of the app). For a shortcut: right-click it › *Show more options* › *Create shortcut*, move it to the Desktop |
+| **3. The first time** | *"Windows protected your PC"* (SmartScreen: the app is not signed): click **More info**, then **Run anyway**. From then on, it opens with a double-click |
+| **Remove it** | Delete the folder: nothing was installed, nothing else is kept |
+
+: {tbl-colwidths="[22,78]"}
+
+## Linux: make the AppImage executable {.center}
+
+| | What to do |
+|---|---|
+| **1. Executable** | Once: right-click `…-linux.AppImage` › *Properties* › *Permissions*, check **Allow executing file as program** (or in a terminal: `chmod +x label-transfer-curves-*-linux.AppImage`) |
+| **2. Open** | Double-click it (or `./label-transfer-curves-*-linux.AppImage` in a terminal). Nothing is installed: it runs from where it is |
+| **If it does not start** | Ubuntu 22.04 and later need FUSE 2: `sudo apt install libfuse2` (Ubuntu 24.04: `libfuse2t64`). On Ubuntu 24.04, if it still does not start, run it from a terminal with `--no-sandbox` |
+| **Remove it** | Delete the file: nothing else is kept |
+
+: {tbl-colwidths="[22,78]"}
+
+## The home page {.center}
+
+![](images/home.png){width=78%}
+
+Click a box to choose files or folders, or **drop them on it**.
+Example dataset: `data/` with 3 dates × 3 runs, one file per run, 16 channels per file → **144 curves**.
+
+# 1. Label the curves
+
+## Open data files or folders
+
+![](images/loaded.png){width=76%}
+
+**Data files**: the raw `.txt` files, straight from the measuring instrument, or folders of them (subfolders included). Every curve starts **uncertain**.
+A file that cannot be read is listed with the reason.
+
+To add new data: **Add data…** / **Add JSON…**
+
+## A data file is loaded only once
+
+![](images/twice.png){width=50%}
+
+Here `data/20261104` was loaded and 3 curves labeled, then `data`, which holds it: its 3 files are
+kept once, with their labels, and go to `data/20261104/...` like the rest of `data`.
+
+| Loaded | What the app does |
+|---|---|
+| A, then B inside A | B is already loaded: nothing added |
+| B, then A holding B | B kept once, its JSON in `A/B/...` |
+| data files, then their JSON | kept once; labels merged curve by curve: by hand > model > uncertain |
+
+## Mark each curve keep or remove
+
+![](images/labeled.png){width=76%}
+
+Solid line: forward sweep; dashed: backward sweep. The tiles stay on the page until the tab is changed,
+so a wrong click is easy to undo.
+
+## Then check the kept and removed curves
+
+![](images/kept.png){width=76%}
+
+Each tab shows the curves that had that label when it was opened: send a wrong one back to
+*uncertain*, or to the other label.
+
+# 2. Download the JSON
+
+## One JSON per data file, all in one folder
+
+:::: {.columns}
+::: {.column width="50%"}
+**Download JSON** asks where to save a folder named after what was loaded:
+
+- `labelled_data` for the folder `data`
+- `labelled_gfet_example` for one file `gfet_example.txt`
+- `labelled_gfet` for files from different places
+
+Each JSON goes into the folders of its data file:
+
+```
+labelled_data/
+├── labels.csv
+└── data/
+    ├── 20261104/run1/gfet_example.json
+    ├── 20261104/run2/gfet_example.json
+    └── ...
+```
+:::
+::: {.column width="50%"}
+A JSON per data file:
+
+```json
+{"Source_file": ".../data/20261104/run1/gfet_example.txt",
+ "Header": {"Date": "2026-11-04",
+            "Instrument_id": "PXI1Slot4", ...},
+ "Curves": [
+   {"Channel": "ai0-B4", "Label": "kept",
+    "V_for": [...], "V_back": [...],
+    "I_for": [...], "I_back": [...]},
+   ...]}
+```
+
+`Label`: `uncertain`, `kept` or `removed`.
+
+**`labels.csv`**, a summary: one row per curve of the folder, for Excel or pandas:
+
+```csv
+JSON_file,Date,Channel,Label,Curated_by,Confidence,...
+.../run1/gfet_example.json,2026-11-04,ai0-B4,kept,hand,
+.../run1/gfet_example.json,2026-11-04,ai1-B5,removed,model,0.73
+```
+
+Nothing is written before **Download JSON**: closing the app asks first when labels were not downloaded.
+:::
+::::
+
+## Go on later: open the JSON files
+
+![](images/reopened.png){width=76%}
+
+**JSON files** (or *Add JSON…*): open the folder `labelled_data` (or some of its JSON): the labels are back.
+Download again into the same folder: the JSON files of the same name are replaced, after asking.
+
+# 3. Several curves on the same plot
+
+## Same voltage sweep: a necessary condition
+
+![](images/group-sweep.png){width=70%}
+
+*Gate voltage sweep* is always checked: curves go on the same plot only if they have the same number of
+points and forward and backward voltages within 1 mV. Here grouped by `Channel`: the sweep of `20261209/run2` is longer
+(up to 1.2 V), so its curve of each device goes on **another plot** (1 curve); nothing is removed.
+
+## Group by channel
+
+![](images/group-channel.png){width=76%}
+
+Check `Channel`: one plot per device with all its runs, each curve in its own colour, with its own
+*keep* / *uncertain* / *remove* (the label stays per curve; a removed curve fades).
+
+## Group by channel and date
+
+![](images/group-both.png){width=76%}
+
+One plot per device and per day: the 3 runs of a date on the same plot. `PBS_concentration` and
+`Soaking_time` are offered too when the files have them.
+
+# 4. Label the uncertain curves with a model
+
+## Label some curves by hand, then label uncertain with a model
+
+![](images/pbase-loaded.png){width=72%}
+
+Here `labelled_pbase_dataset`: 3,600 curves, 3,051 already labeled by hand, 549 uncertain.
+**Label uncertain with a model** needs at least one curve kept and one removed by hand; the more, the better.
+
+## Check the model's labels
+
+![](images/model.png){width=72%}
+
+A random forest learns from the curves **labeled by hand** and labels the uncertain ones **kept** or
+**removed**, with a *model* badge giving how sure it is, from 50% to 100%.
+The curves labeled by the model come first, the least sure first: here, the ones at 50% and 51%. The message gives its accuracy
+estimated by cross-validation (here 92%). A click on a label confirms or corrects one.
+
+## Correct, then run the model again
+
+![](images/model-again.png){width=72%}
+
+Correct at least one curve labeled by the model, then **Run the model again**: it is trained again on all the curves
+labeled by hand (the corrections included) and re-evaluates **only the curves with the *model* badge**. Here 2 corrections:
+14 curves changed label. A curve labeled by hand, even sent back to *uncertain*, is never touched again.
+
+## What the model learns from, what it re-evaluates {.center}
+
+The model learns **only from the curves labeled by hand**. A curve with the *model* badge is never a training
+example, even in the *kept* or *removed* tab: the model does not learn from its own guesses.
+
+| Curve | Training example? | Re-evaluated by *Run the model again*? |
+|---|---|---|
+| kept or removed by hand | yes | no |
+| labeled by the model (*model* badge) | **no** | yes |
+| labeled by the model, then confirmed or corrected by a click | yes (the badge is gone) | no |
+| uncertain | no | no (only the first run labels them) |
+
+## Summary
+
+| Step | What the app does |
+|---|---|
+| Open | data files (`.txt`), JSON files, or folders of them; drop them on the home page |
+| Loaded twice | each data file once; labels merged: by hand > model > uncertain |
+| Label | *keep* / *uncertain* / *remove*, in the tabs *uncertain*, *kept*, *removed* |
+| Same plot | by `Channel`, `Date` (`PBS_concentration`, `Soaking_time`), only for curves with the same voltage sweep |
+| Model | trained on the curves labeled by hand, labels the uncertain ones, marked *model* to check; *Run the model again* after corrections re-evaluates only those |
+| Download | one JSON per data file, in `labelled_<folder>`, in the folders of the data files; `labels.csv`, one row per curve |
+| On the computer | nothing installed, nothing kept between launches: only the JSON files and `labels.csv` are written |

@@ -5,7 +5,8 @@ folders of them, label each curve *keep*, *uncertain* or *remove* (by hand, or w
 labeled by hand), and download one JSON per data file, with `labels.csv`, a summary with one row per curve. It runs on macOS, Windows and Linux (the Windows and Linux
 versions are built but not yet tested).
 
-**User guide**: [user_guide.pdf](user_guide.pdf), every step illustrated with screenshots of the app.
+**User guide**: [user_guide.pdf](user_guide.pdf), every step illustrated with screenshots of the app. Its source: [slides/gfet_curation.qmd](slides/gfet_curation.qmd)
+([Quarto](https://quarto.org) slides: `quarto render slides/gfet_curation.qmd`, then print to PDF).
 
 ## Download the app (nothing to install)
 

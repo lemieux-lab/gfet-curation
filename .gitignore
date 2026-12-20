@@ -1,7 +1,8 @@
 data/
 node_modules/
-# the slides (Quarto); their PDF is user_guide.pdf
-slides/
+# the slides (Quarto, slides/gfet_curation.qmd): what quarto render makes; their PDF is user_guide.pdf
+slides/gfet_curation.html
+slides/gfet_curation_files/
 .quarto/
 .DS_Store
 electron/dist/
