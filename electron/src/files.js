@@ -2,7 +2,7 @@
 // them back as one JSON per item. Runs in the main process (it needs the file system).
 //
 // An item: {input, name, relPath, sourceFile, header, curves: [{Channel, Label, V_for, V_back, I_for, I_back}]}
-//   a curve sorted by the model also has Curated_by: "model" and Confidence (0.5 to 1), until it is labeled by hand
+//   a curve labeled by the model also has Curated_by: "model" and Confidence (0.5 to 1), until it is labeled by hand
 //   input       the file it was read from (absolute path), to skip a file given twice
 //   name        what the page shows: the file, relative to what was given ("data/run1/gfet_example.txt")
 //   relPath     where its JSON goes, relative to the folder chosen at download ("data/run1/gfet_example.json")
@@ -41,7 +41,7 @@ function checkCurve(c, where) {
   const label = c.Label ?? c.Status ?? c.status;  // Status: the JSON of the older (Python) version of the app
   const curve = {Channel: String(c.Channel), Label: LABELS.includes(label) ? label : "uncertain"};
   if (curve.Label !== "uncertain" && (c.Curated_by ?? c.sorted_by) === "model" && Number.isFinite(c.Confidence))
-    Object.assign(curve, {Curated_by: "model", Confidence: c.Confidence});  // sorted by the model, to be checked
+    Object.assign(curve, {Curated_by: "model", Confidence: c.Confidence});  // labeled by the model, to be checked
   return Object.assign(curve, {V_for: c.V_for, V_back: c.V_back, I_for: c.I_for, I_back: c.I_back});
 }
 

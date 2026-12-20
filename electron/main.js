@@ -72,7 +72,7 @@ ipcMain.handle("download", async (_e, items) => {
   return {folder, files: targets};
 });
 
-// Trains the model on the examples (labeled by hand) and sorts the targets, in a thread of its own
+// Trains the model on the examples (labeled by hand) and labels the targets, in a thread of its own
 ipcMain.handle("sort-with-model", (_e, examples, targets) => new Promise((resolve, reject) => {
   const worker = new Worker(path.join(__dirname, "src", "modelWorker.js"), {workerData: {examples, targets}});
   worker.once("message", m => m.error ? reject(new Error(m.error)) : resolve(m.result));

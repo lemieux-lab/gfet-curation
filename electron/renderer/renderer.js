@@ -233,11 +233,11 @@ function choicesHtml(curve, g, k) {
   return '<div class="choices">' + ["kept", "uncertain", "removed"].map(l => `<button class="${l}` +
     `${curve.Label === l ? " on" : ""}" data-g="${g}" data-k="${k}" data-l="${l}">${BUTTONS[l]}</button>`).join("") + "</div>";
 }
-// The mark of a curve sorted by the model, with its confidence
+// The mark of a curve labeled by the model, with its confidence
 function modelMark(curve) {
   if (!byModel(curve)) return "";
   const sure = Math.round(curve.Confidence * 100);
-  return `<span class="by-model" title="Sorted by the model, ${sure}% sure">model ${sure}%</span>`;
+  return `<span class="by-model" title="Labeled by the model, ${sure}% sure">model ${sure}%</span>`;
 }
 const headerHtml = (item, title) => `<details><summary>${title}</summary><table>` + Object.entries(item.header)
   .map(([key, v]) => `<tr><td>${esc(key)}</td><td>${esc(v)}</td></tr>`).join("") + "</table></details>";
@@ -261,8 +261,8 @@ function groupTile(g, gk) {  // the curves that share the values of the checked 
     `<div class="plot">${groupPlot(g)}</div>${rows}${headerHtml(g[0].item, "File header (first curve)")}</div>`;
 }
 
-/* ---------- Sort the uncertain curves with a model, trained on the curves labeled by hand ---------- */
-// The first run (no curve labeled by the model yet) sorts the uncertain curves. Each later run is trained again on
+/* ---------- Label the uncertain curves with a model, trained on the curves labeled by hand ---------- */
+// The first run (no curve labeled by the model yet) labels the uncertain curves. Each later run is trained again on
 // the curves labeled by hand (the corrections included) and re-evaluates only the curves labeled by the model (the
 // ones with its mark): a curve the user labeled, even uncertain, is never touched again.
 const isExample = c => c.Label !== "uncertain" && !byModel(c);
@@ -271,10 +271,10 @@ const examplesKey = curves => curves.map((c, k) => isExample(c) ? k + c.Label[0]
 
 function showModelButton() {
   const again = allCurves().some(({curve}) => byModel(curve));
-  $("model").textContent = again ? "Run the model again" : "Sort uncertain with a model";
+  $("model").textContent = again ? "Run the model again" : "Label uncertain with a model";
   $("model").title = again ? "Trains the model again on the curves labeled by hand (your corrections included), then " +
     "re-evaluates only the curves labeled by the model" : "Trains a model on the curves kept and removed by hand, then " +
-    "sorts the uncertain curves";
+    "labels the uncertain curves";
 }
 
 $("model").onclick = async () => {
@@ -284,13 +284,13 @@ $("model").onclick = async () => {
   const nKept = examples.filter(c => c.Label === "kept").length, nRemoved = examples.length - nKept;
   if (!nKept || !nRemoved) return showMsg("To train the model, first label by hand at least one curve <b>keep</b> and " +
     `one <b>remove</b> (now ${nKept} kept, ${nRemoved} removed). The more, the better.`, true);
-  if (!targets.length) return showMsg("No uncertain curve to sort.");
+  if (!targets.length) return showMsg("No uncertain curve to label.");
   const key = examplesKey(curves);
   if (again && key === lastExamples) return showMsg("Nothing was labeled by hand since the last run, so the model " +
     "would give the same labels. First correct at least one curve labeled by the model (or label others), then run it again.", true);
   $("model").disabled = true;
   showMsg(`Training the model on ${plural(examples.length, "curve")} labeled by hand, then ` +
-          `${again ? "re-evaluating the" : "sorting"} ${plural(targets.length, "curve")}${again ? " labeled by the model" : ""}…`);
+          `${again ? "re-evaluating the" : "labeling"} ${plural(targets.length, "curve")}${again ? " labeled by the model" : ""}…`);
   try {
     const r = await window.gfet.sortWithModel(examples, targets);
     let changed = 0;
@@ -303,7 +303,7 @@ $("model").onclick = async () => {
     const kept = r.predictions.filter(p => p.label === "kept").length, unsure = r.predictions.filter(p => p.confidence < 0.7).length;
     showMsg((again ? `<b>The model re-evaluated the ${plural(targets.length, "curve")} it had labeled: ${changed} ` +
         `changed label</b> (now ${kept} kept, ${targets.length - kept} removed), ` :
-        `<b>The model sorted ${plural(targets.length, "curve")}: ${kept} kept, ${targets.length - kept} removed</b>, `) +
+        `<b>The model labeled ${plural(targets.length, "curve")}: ${kept} kept, ${targets.length - kept} removed</b>, `) +
       `trained on ${r.nKept} kept and ${r.nRemoved} removed by hand. ` +
       (r.accuracy === null ? "Too few examples to estimate its accuracy (3 of each label are needed). " :
         `Estimated accuracy: ${Math.round(r.accuracy * 100)}% (cross-validation). `) +

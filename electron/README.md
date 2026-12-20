@@ -32,8 +32,8 @@ The app built is signed ad hoc (no Apple developer account): macOS asks to allow
    on one plot, check the fields they must share: *Channel*, *Date* (and *PBS_concentration*, *Soaking_time* when the
    files have them). *Gate voltage sweep* is always checked: only curves with the same sweep (same voltages, within
    1 mV) go on the same plot. Each curve of a plot has its colour and its own labels; a removed one fades.
-3. **Sort uncertain with a model** (optional): trains a model (a random forest) on the curves kept and removed by hand,
-   then sorts the uncertain curves into kept or removed. Each gets a badge `model 83%`, its confidence; in each tab,
+3. **Label uncertain with a model** (optional): trains a model (a random forest) on the curves kept and removed by hand,
+   then labels the uncertain curves kept or removed. Each gets a badge `model 83%`, its confidence; in each tab,
    the curves labeled by the model come first, the least sure first. A click on a label confirms or corrects one: it
    is then labeled by hand, and loses its badge. The message gives the accuracy of the model, estimated by
    cross-validation (with 3 examples of each label or more). It needs at least one curve kept and one removed by
@@ -63,7 +63,7 @@ file, its statuses as labels.
  "Curves": [{"Channel": "ai0-B4", "Label": "kept", "V_for": […], "V_back": […], "I_for": […], "I_back": […]}]}
 ```
 
-`Label`: `uncertain`, `kept` or `removed`. A curve sorted by the model, not checked by hand, also has
+`Label`: `uncertain`, `kept` or `removed`. A curve labeled by the model, not checked by hand, also has
 `"Curated_by": "model"` and `"Confidence"` (0.5 to 1). Currents in A, voltages in V.
 
 ## Code (Electron process model)
