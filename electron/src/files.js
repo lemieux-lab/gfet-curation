@@ -117,4 +117,37 @@ function writeJson(target, item) {
   fs.renameSync(tmp, target);
 }
 
-module.exports = {loadPaths, writeJson, itemJson, findFiles, LABELS};
+// labels.csv: one row per curve of the items, to count or filter the labels in Excel or pandas without reading the
+// JSON. Curated_by: "hand" or "model" for a kept or removed curve (empty when uncertain); Confidence for the model's.
+// Header fields used to group curves are columns too: Date always, PBS_concentration and Soaking_time when a file has them.
+const CSV_HEADER_FIELDS = ["PBS_concentration", "Soaking_time"];
+const csvCell = v => {
+  const s = v == null ? "" : String(v);
+  return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+};
+function labelsCsv(items) {
+  const extra = CSV_HEADER_FIELDS.filter(f => items.some(it => it.header && f in it.header));
+  const columns = ["JSON_file", "Date", ...extra, "Channel", "Label", "Curated_by", "Confidence", "Source_file"];
+  const rows = [columns];
+  for (const it of items)
+    for (const c of it.curves) {
+      const byModel = c.Curated_by === "model";
+      rows.push([it.relPath, it.header?.Date, ...extra.map(f => it.header?.[f]), c.Channel, c.Label,
+                 c.Label === "uncertain" ? "" : byModel ? "model" : "hand",
+                 byModel ? Math.round(c.Confidence * 1000) / 1000 : "", it.sourceFile]);
+    }
+  // the byte order mark lets Excel read accents in the paths as UTF-8
+  return "\ufeff" + rows.map(r => r.map(csvCell).join(",")).join("\r\n") + "\r\n";
+}
+
+// Writes folder/labels.csv from all the JSON files of the folder (not only those just saved), so that it always
+// matches the folder; a JSON that is not this app's is skipped. Returns its path.
+function writeLabelsCsv(folder) {
+  const {items} = loadPaths([folder], "json");
+  const target = path.join(folder, "labels.csv"), tmp = `${target}.tmp`;
+  fs.writeFileSync(tmp, labelsCsv(items), "utf8");
+  fs.renameSync(tmp, target);
+  return target;
+}
+
+module.exports = {loadPaths, writeJson, itemJson, labelsCsv, writeLabelsCsv, findFiles, LABELS};

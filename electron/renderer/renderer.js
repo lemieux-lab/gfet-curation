@@ -125,7 +125,7 @@ $("download").onclick = async () => {
     if (r) {
       setUnsaved(false);
       showMsg(`Saved ${r.files.length === 1 ? "1 JSON file" : `${r.files.length} JSON files`} in ${esc(r.folder)}` +
-        ", in the folders of their data files.");
+        ", in the folders of their data files, and <b>labels.csv</b>: one row per curve of the folder.");
     }
   } catch (e) { showMsg("Not saved: " + esc(e.message), true); }
   $("download").disabled = false;

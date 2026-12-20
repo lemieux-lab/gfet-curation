@@ -4,7 +4,7 @@ const {app, BrowserWindow, dialog, ipcMain} = require("electron");
 const fs = require("fs");
 const path = require("path");
 const {Worker} = require("worker_threads");
-const {loadPaths, writeJson} = require("./src/files");
+const {loadPaths, writeJson, writeLabelsCsv} = require("./src/files");
 
 let win;
 let unsaved = false;  // labels changed since the last download: closing the window asks first
@@ -49,7 +49,8 @@ function downloadFolderName(items) {
 }
 
 // One JSON per item, all in one folder (see downloadFolderName; the user chooses where and may rename it), each
-// with the folders of its data file: labelled_data/data/run1/gfet_example.json
+// with the folders of its data file: labelled_data/data/run1/gfet_example.json; then labels.csv, one row per curve
+// of all the JSON files of the folder
 ipcMain.handle("download", async (_e, items) => {
   const r = await dialog.showSaveDialog(win, {
     title: `Save the ${items.length === 1 ? "JSON file" : `${items.length} JSON files`} in a folder`,
@@ -69,7 +70,7 @@ ipcMain.handle("download", async (_e, items) => {
     detail: `They will be replaced, e.g. ${existing[0]}. The other files of the folder are kept.`,
   }) === 0) return null;
   items.forEach((it, k) => writeJson(targets[k], it));
-  return {folder, files: targets};
+  return {folder, files: targets, csv: writeLabelsCsv(folder)};
 });
 
 // Trains the model on the examples (labeled by hand) and labels the targets, in a thread of its own

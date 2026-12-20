@@ -54,6 +54,9 @@ The app built is signed ad hoc (no Apple developer account): macOS asks to allow
    folder exists, only the JSON files of the same name are replaced, after asking. The app also asks before closing
    when labels were not downloaded.
 
+   The folder also gets **`labels.csv`**, one row per curve of all its JSON files (rebuilt at each download), to count
+   or filter the labels in Excel or pandas: see [labels.csv](#labelscsv-one-row-per-curve).
+
 A JSON of the older (Python) version of the app (one JSON for a whole folder) can also be opened: it is split into one JSON per data
 file, its statuses as labels.
 
@@ -68,6 +71,19 @@ file, its statuses as labels.
 `Label`: `uncertain`, `kept` or `removed`. A curve labeled by the model, not checked by hand, also has
 `"Curated_by": "model"` and `"Confidence"` (0.5 to 1). Currents in A, voltages in V.
 
+## labels.csv (one row per curve)
+
+```
+JSON_file,Date,Channel,Label,Curated_by,Confidence,Source_file
+data/20261104/run1/gfet_example.json,2026-11-04,ai0-B4,kept,hand,,/…/data/20261104/run1/gfet_example.txt
+data/20261104/run1/gfet_example.json,2026-11-04,ai1-B5,removed,model,0.735,/…/data/20261104/run1/gfet_example.txt
+```
+
+`Curated_by`: `hand` or `model` for a kept or removed curve, empty when uncertain; `Confidence`: the model's.
+`PBS_concentration` and `Soaking_time` are columns too when a file has them. Comma-separated, UTF-8: in pandas
+`pd.read_csv("labels.csv")`; in an Excel set to French, open it with *Data › From Text/CSV*. The JSON files remain the
+reference: the CSV is rebuilt from them.
+
 ## Code (Electron process model)
 
 - [main.js](main.js): the main process: the window, the system dialogs, reading and writing the files.
@@ -75,4 +91,4 @@ file, its statuses as labels.
 - [renderer/](renderer/): the page (labeling, plots), it holds the labels in memory until they are downloaded.
 - [src/model.js](src/model.js): the model (its own random forest: no package needed), run in a thread of its own by [src/modelWorker.js](src/modelWorker.js).
 - [src/rawFile.js](src/rawFile.js): reads a raw data file;
-  [src/files.js](src/files.js): folders, JSON files, writing.
+  [src/files.js](src/files.js): folders, JSON files, writing (the JSON files and labels.csv).
