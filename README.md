@@ -18,10 +18,15 @@ computer. The app is not signed (no paid developer account), so the system warns
    Privacy & Security**, click **Open Anyway** next to "Label transfer curves was blocked", and confirm. From then on
    it opens with a double-click.
 
-**Windows** (64-bit): `label-transfer-curves-<version>-windows-setup.exe` installs the app (for you only, no
-administrator rights needed) with a Start menu shortcut; or `label-transfer-curves-<version>-windows-portable.exe`
-runs it without installing. The first time, Windows SmartScreen may say "Windows protected your PC": click **More
-info**, then **Run anyway**.
+**Windows** (64-bit): two files, the same app; choose one.
+- `label-transfer-curves-<version>-windows-setup.exe`, the **installer**: installs the app for you only (no
+  administrator rights needed), with shortcuts in the Start menu and on the desktop, and an uninstaller in Windows
+  Settings. Then open the app from the Start menu. Best for regular use: it starts fast.
+- `label-transfer-curves-<version>-windows-portable.exe`, the **portable** version: nothing is installed, no shortcut;
+  double-click the file each time. It starts more slowly (it unpacks itself into a temporary folder at each launch).
+  For a computer where you cannot or do not want to install anything, or to try the app.
+
+The first time, Windows SmartScreen may say "Windows protected your PC": click **More info**, then **Run anyway**.
 
 **Linux** (64-bit): `label-transfer-curves-<version>-linux-x86_64.AppImage`. Make it executable once
 (`chmod +x label-transfer-curves-*.AppImage`, or *Properties › Allow executing file as program*), then double-click it.
