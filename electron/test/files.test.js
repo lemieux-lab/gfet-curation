@@ -42,7 +42,7 @@ test("folders: every .txt of the subfolders, one JSON each, with the folders kep
   items[0].curves[0].Label = "kept"; items[0].curves[1].Label = "removed";
   const out = path.join(dir, "out");
   for (const it of items) writeJson(path.join(out, it.relPath), it);
-  const again = loadPaths([path.join(out, "data")], "json");
+  const again = loadPaths([out], "json");  // the download folder, opened again: the same paths
   assert.deepStrictEqual(again.errors, []);
   assert.deepStrictEqual(again.items.map(i => i.relPath), ["data/run1/gfet_example.json", "data/run2/gfet_example.json"]);
   assert.deepStrictEqual(again.items[0].curves.map(c => c.Label), ["kept", "removed"]);

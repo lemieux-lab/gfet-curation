@@ -3,6 +3,7 @@
 const {app, BrowserWindow, dialog, ipcMain} = require("electron");
 const fs = require("fs");
 const path = require("path");
+const {Worker} = require("worker_threads");
 const {loadPaths, writeJson} = require("./src/files");
 
 let win;
@@ -38,32 +39,45 @@ ipcMain.handle("open", async (_e, kind) => {
 // Files or folders dropped on the page
 ipcMain.handle("load-paths", (_e, paths, kind) => loadPaths(paths, kind));
 
-// One JSON per item: for one item, the user names the file; for several, chooses a folder, where they go with the
-// folders they were in ("data/run1/gfet_example.json")
+// The name proposed for the download folder: labelled_<the file> for one file (labelled_gfet_example),
+// labelled_<the folder> when all the files come from one folder (labelled_data), labelled_gfet otherwise
+function downloadFolderName(items) {
+  if (items.length === 1) return "labelled_" + path.basename(items[0].relPath).replace(/\.json$/i, "");
+  const tops = new Set(items.map(it => it.relPath.split("/")[0]));
+  const [top] = tops;
+  return tops.size === 1 && !top.toLowerCase().endsWith(".json") ? `labelled_${top}` : "labelled_gfet";
+}
+
+// One JSON per item, all in one folder (see downloadFolderName; the user chooses where and may rename it), each
+// with the folders of its data file: labelled_data/data/run1/gfet_example.json
 ipcMain.handle("download", async (_e, items) => {
-  let targets, folder;
-  if (items.length === 1) {
-    const r = await dialog.showSaveDialog(win, {title: "Save the JSON", defaultPath: path.basename(items[0].relPath),
-                                                filters: [{name: "JSON", extensions: ["json"]}]});
-    if (r.canceled) return null;
-    targets = [r.filePath];  // the system dialog already asked before replacing it
-    folder = path.dirname(r.filePath);
-  } else {
-    const r = await dialog.showOpenDialog(win, {title: `Choose where to save the ${items.length} JSON files`,
-      buttonLabel: "Save here", properties: ["openDirectory", "createDirectory"]});
-    if (r.canceled) return null;
-    folder = r.filePaths[0];
-    targets = items.map(it => path.join(folder, ...it.relPath.split("/")));
-    const existing = targets.filter(t => fs.existsSync(t));
-    if (existing.length && dialog.showMessageBoxSync(win, {
-      type: "warning", buttons: ["Cancel", "Replace"], defaultId: 0, cancelId: 0,
-      message: `${existing.length} of these JSON files already exist in this folder`,
-      detail: `They will be replaced, e.g. ${existing[0]}`,
-    }) === 0) return null;
-  }
+  const r = await dialog.showSaveDialog(win, {
+    title: `Save the ${items.length === 1 ? "JSON file" : `${items.length} JSON files`} in a folder`,
+    buttonLabel: "Save", nameFieldLabel: "Folder:", defaultPath: downloadFolderName(items),
+    properties: ["createDirectory", "showOverwriteConfirmation"],
+  });
+  if (r.canceled || !r.filePath) return null;
+  const folder = r.filePath;
+  if (fs.existsSync(folder) && !fs.statSync(folder).isDirectory())
+    throw new Error(`${folder} is a file, not a folder: choose another name`);
+  const targets = items.map(it => path.join(folder, ...it.relPath.split("/")));
+  // an existing folder is kept: only the JSON files of the same name are replaced, after asking
+  const existing = targets.filter(t => fs.existsSync(t));
+  if (existing.length && dialog.showMessageBoxSync(win, {
+    type: "warning", buttons: ["Cancel", "Replace"], defaultId: 0, cancelId: 0,
+    message: `${existing.length} of these JSON files already exist in ${path.basename(folder)}`,
+    detail: `They will be replaced, e.g. ${existing[0]}. The other files of the folder are kept.`,
+  }) === 0) return null;
   items.forEach((it, k) => writeJson(targets[k], it));
   return {folder, files: targets};
 });
+
+// Trains the model on the examples (labeled by hand) and sorts the targets, in a thread of its own
+ipcMain.handle("sort-with-model", (_e, examples, targets) => new Promise((resolve, reject) => {
+  const worker = new Worker(path.join(__dirname, "src", "modelWorker.js"), {workerData: {examples, targets}});
+  worker.once("message", m => m.error ? reject(new Error(m.error)) : resolve(m.result));
+  worker.once("error", reject);
+}));
 
 ipcMain.on("unsaved", (_e, value) => { unsaved = !!value; });
 

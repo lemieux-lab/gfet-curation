@@ -18,8 +18,17 @@ npm test      # tests of the reading and writing of the files
    folders of them: click a box of the home page, or drop files or folders on it. *Add data…* / *Add JSON…* add more
    later. A file given twice is loaded once; a file that cannot be read is listed with the reason.
 2. Label the curves: the tabs *uncertain* / *kept* / *removed* list the curves of each label.
-3. **Download JSON**: for one file, choose its name; for several, choose a folder: each JSON goes into the folders of
-   its data file (`data/20261104/run1/gfet_example.json`). The app asks before replacing a file, and before closing
+3. **Sort uncertain with a model** (optional): trains a model (a random forest) on the curves kept and removed by hand,
+   then sorts the uncertain curves, and those it sorted before, into kept or removed. Each gets a badge
+   `model 83%`, its confidence; in each tab they come first, the least sure first. A click on a label confirms or
+   corrects one: it is then labeled by hand. The message gives the accuracy of the model, estimated by
+   cross-validation (with 3 examples of each label or more). It needs at least one curve kept and one removed by
+   hand; the more, the better.
+4. **Download JSON**: all the JSON files go into one folder (choose where; it can be renamed), each in the folders of
+   its data file: `labelled_data/data/20261104/run1/gfet_example.json`. The name proposed is `labelled_<folder>` when
+   the files come from one folder (`labelled_data`), `labelled_<file>` for one file (`labelled_gfet_example`), and
+   `labelled_gfet` otherwise. When that
+   folder exists, only the JSON files of the same name are replaced, after asking. The app also asks before closing
    when labels were not downloaded.
 
 A JSON of the older Python app (one JSON for a whole folder) can also be opened: it is split into one JSON per data
@@ -33,12 +42,15 @@ file, its statuses as labels.
  "Curves": [{"Channel": "ai0-B4", "Label": "kept", "V_for": […], "V_back": […], "I_for": […], "I_back": […]}]}
 ```
 
-`Label`: `uncertain`, `kept` or `removed`. Currents in A, voltages in V.
+`Label`: `uncertain`, `kept` or `removed`. A curve sorted by the model, not checked by hand, also has
+`"Curated_by": "model"` and `"Confidence"` (0.5 to 1). Currents in A, voltages in V.
 
 ## Code (Electron process model)
 
 - [main.js](main.js): the main process: the window, the system dialogs, reading and writing the files.
 - [preload.js](preload.js): the only functions the page can call (`window.gfet`); the page has no access to Node.
 - [renderer/](renderer/): the page (labeling, plots), it holds the labels in memory until they are downloaded.
+- [src/model.js](src/model.js): the model (same features as `gfet_curation/model.py`, its own random forest: no
+  package needed), run in a thread of its own by [src/modelWorker.js](src/modelWorker.js).
 - [src/rawFile.js](src/rawFile.js): reads a raw data file (same result as `gfet_curation/raw_files.py`);
   [src/files.js](src/files.js): folders, JSON files, writing.

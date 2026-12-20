@@ -1,7 +1,8 @@
 // Loads what the user gives (data files, JSON files, folders of them) into "items", one per data file, and writes
 // them back as one JSON per item. Runs in the main process (it needs the file system).
 //
-// An item: {input, relPath, sourceFile, header, curves: [{Channel, Label, V_for, V_back, I_for, I_back}]}
+// An item: {input, name, relPath, sourceFile, header, curves: [{Channel, Label, V_for, V_back, I_for, I_back}]}
+//   a curve sorted by the model also has Curated_by: "model" and Confidence (0.5 to 1), until it is labeled by hand
 //   input       the file it was read from (absolute path), to skip a file given twice
 //   name        what the page shows: the file, relative to what was given ("data/run1/gfet_example.txt")
 //   relPath     where its JSON goes, relative to the folder chosen at download ("data/run1/gfet_example.json")
@@ -38,8 +39,10 @@ function checkCurve(c, where) {
   for (const f of CURVE_FIELDS.slice(1))
     if (!Array.isArray(c[f]) || !c[f].every(Number.isFinite)) throw new Error(`${where}: ${f} is not a list of numbers`);
   const label = c.Label ?? c.Status ?? c.status;  // Status: the JSON of the older (Python) app
-  return {Channel: String(c.Channel), Label: LABELS.includes(label) ? label : "uncertain",
-          V_for: c.V_for, V_back: c.V_back, I_for: c.I_for, I_back: c.I_back};
+  const curve = {Channel: String(c.Channel), Label: LABELS.includes(label) ? label : "uncertain"};
+  if (curve.Label !== "uncertain" && (c.Curated_by ?? c.sorted_by) === "model" && Number.isFinite(c.Confidence))
+    Object.assign(curve, {Curated_by: "model", Confidence: c.Confidence});  // sorted by the model, to be checked
+  return Object.assign(curve, {V_for: c.V_for, V_back: c.V_back, I_for: c.I_for, I_back: c.I_back});
 }
 
 // The items of one JSON file. Two formats:
@@ -74,7 +77,10 @@ function loadPaths(paths, kind) {
     let files;  // [absolute path, path relative to what was given, including its name]
     try {
       if (fs.statSync(p).isDirectory()) {
-        files = findFiles(p, kind).map(rel => [path.join(p, rel), posix(path.join(path.basename(p), rel))]);
+        // a data folder keeps its name in the paths of its JSON (data/run1/gfet_example.json); a folder of JSON files
+        // is a download folder (labelled_gfet): opened again, downloaded again, its JSON keep the same paths
+        files = findFiles(p, kind).map(rel => [path.join(p, rel),
+                                               posix(kind === "data" ? path.join(path.basename(p), rel) : rel)]);
         if (!files.length) errors.push({path: p, message: `no ${EXTENSIONS[kind].join(" or ")} file in this folder`});
       } else if (hasExt(p, kind)) files = [[p, path.basename(p)]];
       else { errors.push({path: p, message: `not a ${EXTENSIONS[kind].join(" or ")} file`}); continue; }
@@ -98,8 +104,9 @@ function loadPaths(paths, kind) {
 // The JSON text of an item
 const itemJson = item => JSON.stringify({
   Source_file: item.sourceFile, Header: item.header,
-  Curves: item.curves.map(c => ({Channel: c.Channel, Label: c.Label, V_for: c.V_for, V_back: c.V_back,
-                                 I_for: c.I_for, I_back: c.I_back})),
+  Curves: item.curves.map(c => ({Channel: c.Channel, Label: c.Label,
+                                 ...(c.Curated_by === "model" ? {Curated_by: "model", Confidence: c.Confidence} : {}),
+                                 V_for: c.V_for, V_back: c.V_back, I_for: c.I_for, I_back: c.I_back})),
 });
 
 // Writes through a temporary file, so that an interrupted write never leaves half a JSON

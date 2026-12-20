@@ -6,5 +6,6 @@ contextBridge.exposeInMainWorld("gfet", {
   loadPaths: (paths, kind) => ipcRenderer.invoke("load-paths", paths, kind),
   pathOf: file => webUtils.getPathForFile(file),                        // the path of a file dropped on the page
   download: items => ipcRenderer.invoke("download", items),
+  sortWithModel: (examples, targets) => ipcRenderer.invoke("sort-with-model", examples, targets),
   setUnsaved: value => ipcRenderer.send("unsaved", value),
 });
