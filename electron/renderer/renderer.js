@@ -114,7 +114,7 @@ $("addJson").onclick = () => load(window.gfet.open("json"));
 
 $("clear").onclick = () => {
   if (unsaved && !confirm("The labels were not downloaded: they will be lost. Close all anyway?")) return;
-  items = []; setUnsaved(false); $("msg").hidden = true; showInfo();
+  items = []; lastExamples = null; setUnsaved(false); $("msg").hidden = true; showInfo();
 };
 
 /* ---------- Download: one JSON per data file ---------- */
@@ -202,6 +202,7 @@ function showTabs() {
   $("tabs").innerHTML = LABELS.map(l => `<button class="${l}${l === tab ? " on" : ""}" data-l="${l}">${l} ` +
     `(${counts[l]}${model[l] ? ` · ${model[l]} by the model` : ""})</button>`).join("");
   $("tabs").querySelectorAll("button").forEach(b => b.onclick = () => openTab(b.dataset.l));
+  showModelButton();
 }
 
 function showPage() {
@@ -261,30 +262,54 @@ function groupTile(g, gk) {  // the curves that share the values of the checked 
 }
 
 /* ---------- Sort the uncertain curves with a model, trained on the curves labeled by hand ---------- */
-// Examples: the curves kept or removed by hand. Sorted: the uncertain curves, and those the model sorted before (it
-// may now do better, with more examples).
+// The first run (no curve labeled by the model yet) sorts the uncertain curves. Each later run is trained again on
+// the curves labeled by hand (the corrections included) and re-evaluates only the curves labeled by the model (the
+// ones with its mark): a curve the user labeled, even uncertain, is never touched again.
+const isExample = c => c.Label !== "uncertain" && !byModel(c);
+let lastExamples = null;  // the examples of the last run: run again with the same ones, it would give the same labels
+const examplesKey = curves => curves.map((c, k) => isExample(c) ? k + c.Label[0] : "").join(",");
+
+function showModelButton() {
+  const again = allCurves().some(({curve}) => byModel(curve));
+  $("model").textContent = again ? "Run the model again" : "Sort uncertain with a model";
+  $("model").title = again ? "Trains the model again on the curves labeled by hand (your corrections included), then " +
+    "re-evaluates only the curves labeled by the model" : "Trains a model on the curves kept and removed by hand, then " +
+    "sorts the uncertain curves";
+}
+
 $("model").onclick = async () => {
   const curves = allCurves().map(x => x.curve);
-  const examples = curves.filter(c => c.Label !== "uncertain" && !byModel(c)), targets = curves.filter(c => c.Label === "uncertain" || byModel(c));
+  const again = curves.some(byModel);
+  const examples = curves.filter(isExample), targets = curves.filter(again ? byModel : c => c.Label === "uncertain");
   const nKept = examples.filter(c => c.Label === "kept").length, nRemoved = examples.length - nKept;
   if (!nKept || !nRemoved) return showMsg("To train the model, first label by hand at least one curve <b>keep</b> and " +
     `one <b>remove</b> (now ${nKept} kept, ${nRemoved} removed). The more, the better.`, true);
   if (!targets.length) return showMsg("No uncertain curve to sort.");
+  const key = examplesKey(curves);
+  if (again && key === lastExamples) return showMsg("Nothing was labeled by hand since the last run, so the model " +
+    "would give the same labels. First correct at least one curve labeled by the model (or label others), then run it again.", true);
   $("model").disabled = true;
-  showMsg(`Training the model on ${plural(examples.length, "curve")} labeled by hand, then sorting ` +
-          `${plural(targets.length, "curve")}…`);
+  showMsg(`Training the model on ${plural(examples.length, "curve")} labeled by hand, then ` +
+          `${again ? "re-evaluating the" : "sorting"} ${plural(targets.length, "curve")}${again ? " labeled by the model" : ""}…`);
   try {
     const r = await window.gfet.sortWithModel(examples, targets);
-    r.predictions.forEach(({label, confidence}, k) =>
-      Object.assign(targets[k], {Label: label, Curated_by: "model", Confidence: Math.round(confidence * 1000) / 1000}));
+    let changed = 0;
+    r.predictions.forEach(({label, confidence}, k) => {
+      changed += targets[k].Label !== label;
+      Object.assign(targets[k], {Label: label, Curated_by: "model", Confidence: Math.round(confidence * 1000) / 1000});
+    });
+    lastExamples = key;
     setUnsaved(true);
     const kept = r.predictions.filter(p => p.label === "kept").length, unsure = r.predictions.filter(p => p.confidence < 0.7).length;
-    showMsg(`<b>The model sorted ${plural(targets.length, "curve")}: ${kept} kept, ${targets.length - kept} removed</b>, ` +
+    showMsg((again ? `<b>The model re-evaluated the ${plural(targets.length, "curve")} it had labeled: ${changed} ` +
+        `changed label</b> (now ${kept} kept, ${targets.length - kept} removed), ` :
+        `<b>The model sorted ${plural(targets.length, "curve")}: ${kept} kept, ${targets.length - kept} removed</b>, `) +
       `trained on ${r.nKept} kept and ${r.nRemoved} removed by hand. ` +
       (r.accuracy === null ? "Too few examples to estimate its accuracy (3 of each label are needed). " :
         `Estimated accuracy: ${Math.round(r.accuracy * 100)}% (cross-validation). `) +
       `${unsure ? `${plural(unsure, "curve")} less than 70% sure. ` : ""}` +
-      "Check its labels in the kept and removed tabs: the curves labeled by the model come first, the least sure first.");
+      "Check its labels in the kept and removed tabs: the curves labeled by the model come first, the least sure first. " +
+      "Correct the wrong ones, then <b>Run the model again</b>: it re-evaluates only the curves it labeled.");
     openTab(kept ? "kept" : "removed");
   } catch (e) { showMsg("The model could not run: " + esc(e.message), true); }
   $("model").disabled = false;

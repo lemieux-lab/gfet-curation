@@ -6,9 +6,38 @@
   "private": true,
   "scripts": {
     "start": "electron .",
-    "test": "node --test test/"
+    "test": "node --test test/",
+    "dist": "electron-builder --mac --universal"
   },
   "devDependencies": {
-    "electron": "^45.8.2"
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0"
+  },
+  "build": {
+    "appId": "org.lemieuxlab.label-transfer-curves",
+    "productName": "Label transfer curves",
+    "files": [
+      "main.js",
+      "preload.js",
+      "renderer/**",
+      "src/**"
+    ],
+    "asar": false,
+    "directories": {
+      "output": "dist"
+    },
+    "mac": {
+      "target": [
+        "dmg",
+        "zip"
+      ],
+      "category": "public.app-category.education",
+      "identity": "-",
+      "hardenedRuntime": false
+    },
+    "dmg": {
+      "title": "Label transfer curves"
+    },
+    "artifactName": "label-transfer-curves-${version}-${arch}.${ext}"
   }
 }

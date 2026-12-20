@@ -4,3 +4,4 @@ node_modules/
 slides/
 .quarto/
 .DS_Store
+electron/dist/

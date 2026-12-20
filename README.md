@@ -7,15 +7,19 @@ Windows).
 
 **User guide**: [user_guide.pdf](user_guide.pdf), every step illustrated with screenshots of the app.
 
-## Installation and usage
+## Download the app (nothing to install)
 
-Needs [Node.js](https://nodejs.org) (`brew install node` on macOS). Then:
+1. On the [Releases page](https://github.com/lemieux-lab/gfet-curation/releases/latest), download
+   `label-transfer-curves-<version>-universal.dmg` (Apple Silicon and Intel Macs).
+2. Open it and drag **Label transfer curves** into **Applications**.
+3. **The first time only**: the app is not signed by Apple, so macOS blocks it. Open it once (double-click, then
+   *Done*), then in **System Settings › Privacy & Security**, click **Open Anyway** next to "Label transfer curves
+   was blocked", and confirm. From then on it opens with a double-click.
 
-```bash
-git clone https://github.com/lemieux-lab/gfet-curation.git
-cd gfet-curation/electron
-npm install   # once: installs Electron
-npm start     # opens the app
-```
+Usage, JSON format and code: [electron/README.md](electron/README.md).
 
-Everything else (usage, JSON format, code): [electron/README.md](electron/README.md).
+## For developers
+
+Needs [Node.js](https://nodejs.org) (`brew install node`). From `electron/`: `npm install` once, then `npm start` to
+run the app from its code, `npm test` for the tests, and `npm run dist` to build the `.dmg` (in `electron/dist/`) to
+attach to a GitHub release.

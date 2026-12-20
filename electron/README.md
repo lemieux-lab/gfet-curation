@@ -4,13 +4,19 @@ Label the GFET transfer curves of data files (keep / uncertain / remove) and dow
 
 ## Install and run
 
-Needs Node.js (`brew install node` on macOS). From this folder:
+To use the app, nothing to install: download the `.dmg` from the
+[Releases page](https://github.com/lemieux-lab/gfet-curation/releases/latest) (see the [README](../README.md)).
+
+To run it from its code: needs Node.js (`brew install node` on macOS). From this folder:
 
 ```bash
 npm install   # once: installs Electron
 npm start     # opens the app
-npm test      # tests of the reading and writing of the files
+npm test      # tests of the reading and writing of the files and of the model
+npm run dist  # builds dist/label-transfer-curves-<version>-universal.dmg (and .zip), for Apple Silicon and Intel
 ```
+
+The app built is signed ad hoc (no Apple developer account): macOS asks to allow it once (*Open Anyway*).
 
 ## Usage
 
@@ -27,11 +33,18 @@ npm test      # tests of the reading and writing of the files
    files have them). *Gate voltage sweep* is always checked: only curves with the same sweep (same voltages, within
    1 mV) go on the same plot. Each curve of a plot has its colour and its own labels; a removed one fades.
 3. **Sort uncertain with a model** (optional): trains a model (a random forest) on the curves kept and removed by hand,
-   then sorts the uncertain curves, and those it sorted before, into kept or removed. Each gets a badge
-   `model 83%`, its confidence; in each tab, the curves labeled by the model come first, the least sure first. A click on a label confirms or
-   corrects one: it is then labeled by hand. The message gives the accuracy of the model, estimated by
+   then sorts the uncertain curves into kept or removed. Each gets a badge `model 83%`, its confidence; in each tab,
+   the curves labeled by the model come first, the least sure first. A click on a label confirms or corrects one: it
+   is then labeled by hand, and loses its badge. The message gives the accuracy of the model, estimated by
    cross-validation (with 3 examples of each label or more). It needs at least one curve kept and one removed by
    hand; the more, the better.
+
+   **Run the model again** (the button, once the model has labeled curves): it is trained again on all the curves
+   labeled by hand, the corrections included, and re-evaluates **only the curves with its badge**; a curve labeled by
+   hand (even sent back to uncertain) is never touched again. It needs at least one curve labeled by hand since the
+   last run (otherwise it would give the same labels); the message says how many curves changed label.
+   The curves with the model badge are never training examples, even in the kept or removed tab: the model learns
+   only from the curves labeled by hand.
 4. **Download JSON**: all the JSON files go into one folder (choose where; it can be renamed), each in the folders of
    its data file: `labelled_data/data/20261104/run1/gfet_example.json`. The name proposed is `labelled_<folder>` when
    the files come from one folder (`labelled_data`), `labelled_<file>` for one file (`labelled_gfet_example`), and
