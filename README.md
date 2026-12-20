@@ -19,9 +19,9 @@ computer. The app is not signed (no paid developer account), so the system warns
    it opens with a double-click.
 
 **Windows** (64-bit): two files, the same app; choose one.
-- `label-transfer-curves-<version>-windows-setup.exe`, the **installer**: installs the app for you only (no
-  administrator rights needed), with shortcuts in the Start menu and on the desktop, and an uninstaller in Windows
-  Settings. Then open the app from the Start menu. Best for regular use: it starts fast.
+- `label-transfer-curves-<version>-windows-setup.exe`, the **installer**: asks whether to install the app for you
+  only (no administrator rights needed) or for everyone on the computer, and in which folder; it adds shortcuts in the
+  Start menu and on the desktop, and an uninstaller in Windows Settings. Then open the app from the Start menu. Best for regular use: it starts fast.
 - `label-transfer-curves-<version>-windows-portable.exe`, the **portable** version: nothing is installed, no shortcut;
   double-click the file each time. It starts more slowly (it unpacks itself into a temporary folder at each launch).
   For a computer where you cannot or do not want to install anything, or to try the app.

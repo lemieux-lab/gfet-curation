@@ -6,7 +6,7 @@
   "private": true,
   "scripts": {
     "start": "electron .",
-    "test": "node --test test/",
+    "test": "node --test test/*.test.js",
     "dist": "electron-builder --mac --universal",
     "dist:win": "electron-builder --win --x64",
     "dist:linux": "electron-builder --linux --x64",
@@ -50,8 +50,9 @@
     },
     "nsis": {
       "artifactName": "label-transfer-curves-${version}-windows-setup.${ext}",
-      "oneClick": true,
-      "perMachine": false
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true
     },
     "portable": {
       "artifactName": "label-transfer-curves-${version}-windows-portable.${ext}"
