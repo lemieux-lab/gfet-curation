@@ -7,7 +7,10 @@
   "scripts": {
     "start": "electron .",
     "test": "node --test test/",
-    "dist": "electron-builder --mac --universal"
+    "dist": "electron-builder --mac --universal",
+    "dist:win": "electron-builder --win --x64",
+    "dist:linux": "electron-builder --linux --x64",
+    "dist:all": "npm run dist && npm run dist:win && npm run dist:linux"
   },
   "devDependencies": {
     "electron": "^45.8.2",
@@ -38,6 +41,27 @@
     "dmg": {
       "title": "Label transfer curves"
     },
-    "artifactName": "label-transfer-curves-${version}-${arch}.${ext}"
+    "artifactName": "label-transfer-curves-${version}-${arch}.${ext}",
+    "win": {
+      "target": [
+        "nsis",
+        "portable"
+      ]
+    },
+    "nsis": {
+      "artifactName": "label-transfer-curves-${version}-windows-setup.${ext}",
+      "oneClick": true,
+      "perMachine": false
+    },
+    "portable": {
+      "artifactName": "label-transfer-curves-${version}-windows-portable.${ext}"
+    },
+    "linux": {
+      "target": [
+        "AppImage"
+      ],
+      "category": "Science",
+      "artifactName": "label-transfer-curves-${version}-linux-${arch}.${ext}"
+    }
   }
 }

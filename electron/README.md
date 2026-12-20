@@ -4,7 +4,7 @@ Label the GFET transfer curves of data files (keep / uncertain / remove) and dow
 
 ## Install and run
 
-To use the app, nothing to install: download the `.dmg` from the
+To use the app, nothing to install: download the `.dmg` (macOS), `.exe` (Windows) or `.AppImage` (Linux) from the
 [Releases page](https://github.com/lemieux-lab/gfet-curation/releases/latest) (see the [README](../README.md)).
 
 To run it from its code: needs Node.js (`brew install node` on macOS). From this folder:
@@ -14,6 +14,8 @@ npm install   # once: installs Electron
 npm start     # opens the app
 npm test      # tests of the reading and writing of the files and of the model
 npm run dist  # builds dist/label-transfer-curves-<version>-universal.dmg (and .zip), for Apple Silicon and Intel
+npm run dist:win    # dist/label-transfer-curves-<version>-windows-setup.exe and -windows-portable.exe (x64)
+npm run dist:linux  # dist/label-transfer-curves-<version>-linux-x86_64.AppImage
 ```
 
 The app built is signed ad hoc (no Apple developer account): macOS asks to allow it once (*Open Anyway*).
