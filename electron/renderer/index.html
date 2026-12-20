@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'">
+<title>Label transfer curves</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>Label transfer curves</h1>
+  <span class="info" id="info"></span>
+  <span class="spacer"></span>
+  <button id="addData" hidden>Add data…</button>
+  <button id="addJson" hidden>Add JSON…</button>
+  <button class="primary" id="download" hidden>Download JSON</button>
+  <button id="clear" hidden>Close all</button>
+</header>
+<div class="msg" id="msg" hidden></div>
+
+<main>
+<section id="home">
+  <p class="intro">Give the app GFET data files to label their transfer curves (<b>keep</b>, <b>uncertain</b> or
+    <b>remove</b>), then download one JSON per data file. Click a box to choose files or folders, or drop them on it.</p>
+  <div class="drops">
+    <button class="drop" data-kind="data">
+      <span class="drop-title">Data files</span>
+      <span>.txt files, or folders of them<br>(their subfolders included)</span>
+      <span class="legend">Every curve starts uncertain.</span>
+    </button>
+    <button class="drop" data-kind="json">
+      <span class="drop-title">JSON files</span>
+      <span>JSON files downloaded before, or folders of them</span>
+      <span class="legend">To go on with their labels.</span>
+    </button>
+  </div>
+</section>
+
+<section id="labeling" hidden>
+  <div class="bar">
+    <div class="tabs" id="tabs"></div>
+    <div class="nav">
+      <button id="prev">‹ Previous</button>
+      <span id="pageInfo"></span>
+      <button id="next">Next ›</button>
+      <span class="legend" id="help"></span>
+    </div>
+    <div class="legend sweep-legend">
+      <svg width="28" height="8"><line x1="0" y1="4" x2="28" y2="4" stroke="currentColor" stroke-width="2"/></svg> forward sweep
+      <svg width="28" height="8"><line x1="0" y1="4" x2="28" y2="4" stroke="currentColor" stroke-width="2" stroke-dasharray="4 3"/></svg> backward sweep
+    </div>
+  </div>
+  <div class="grid" id="grid"></div>
+</section>
+</main>
+<script src="plot.js"></script>
+<script src="renderer.js"></script>
+</body>
+</html>

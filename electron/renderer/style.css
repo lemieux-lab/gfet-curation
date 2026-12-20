@@ -1,0 +1,60 @@
+:root { --kept: #2e7d32; --kept-bg: #e8f5e9; --removed: #c62828; --removed-bg: #fdecea;
+        --uncertain: #ef6c00; --uncertain-bg: #fff3e0; --line: #d0d4d9; --muted: #5f6670; --blue: #1f5fa8; }
+* { box-sizing: border-box; }
+body { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; margin: 0; color: #1d2125; }
+header { padding: 10px 16px; border-bottom: 1px solid var(--line); display: flex; gap: 10px; align-items: center;
+         flex-wrap: wrap; position: sticky; top: 0; background: white; z-index: 2; }
+header h1 { font-size: 18px; margin: 0; }
+header .info { color: var(--muted); font-size: 13px; }
+header .spacer { flex: 1; }
+main { padding: 16px; }
+button { font: inherit; font-size: 14px; padding: 6px 14px; border: 1px solid #9aa1a9; border-radius: 5px;
+         background: white; cursor: pointer; color: inherit; }
+button:hover { background: #f1f3f5; }
+button.primary { background: var(--blue); border-color: var(--blue); color: white; font-weight: 600; }
+button.primary:hover { background: #184c87; }
+button:disabled { opacity: .5; cursor: default; }
+[hidden] { display: none !important; }
+.legend { color: var(--muted); font-size: 13px; }
+
+/* Messages: what was loaded or saved, and the files that could not be read */
+.msg { margin: 12px 16px 0; padding: 10px 14px; border-radius: 8px; background: #e8f0fa; border: 2px solid var(--blue);
+       font-size: 14px; display: flex; gap: 12px; align-items: flex-start; overflow-wrap: anywhere; }
+.msg.error { background: var(--removed-bg); border-color: var(--removed); }
+.msg > div { flex: 1; }
+.msg ul { margin: 4px 0 0; padding-left: 20px; }
+.msg .close { padding: 0 6px; border: none; background: none; font-size: 16px; color: var(--muted); }
+
+/* Home */
+.intro { max-width: 760px; margin: 40px auto 20px; font-size: 16px; line-height: 1.45; }
+.drops { display: flex; gap: 20px; max-width: 760px; margin: 0 auto; }
+.drop { flex: 1; display: flex; flex-direction: column; gap: 8px; align-items: center; text-align: center;
+        padding: 36px 20px; border: 2px dashed #9aa1a9; border-radius: 12px; font-size: 15px; }
+.drop:hover, .drop.over { border-color: var(--blue); background: #eef4fb; }
+.drop-title { font-size: 20px; font-weight: 600; color: var(--blue); }
+body.dragging .drop { border-color: var(--blue); }
+
+/* Labeling */
+.bar { position: sticky; top: 53px; background: white; padding: 8px 0; z-index: 1; border-bottom: 1px solid var(--line); }
+.tabs button { margin-right: 6px; }
+.tabs button.on { font-weight: 600; border-width: 2px; }
+.tabs .uncertain.on { border-color: var(--uncertain); } .tabs .kept.on { border-color: var(--kept); }
+.tabs .removed.on { border-color: var(--removed); }
+.nav { margin-top: 8px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.sweep-legend { margin-top: 8px; display: flex; align-items: center; gap: 6px; }
+.sweep-legend svg + svg { margin-left: 12px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 10px; margin-top: 10px; }
+.tile { border: 3px solid var(--line); border-radius: 7px; padding: 6px; font-size: 12px; }
+.tile.kept { border-color: var(--kept); background: var(--kept-bg); }
+.tile.removed { border-color: var(--removed); background: var(--removed-bg); }
+.tile.uncertain { border-color: var(--uncertain); background: var(--uncertain-bg); }
+.tile .name { font-weight: 600; overflow-wrap: anywhere; }
+.tile svg { width: 100%; height: auto; display: block; background: white; }
+.choices { display: flex; gap: 4px; margin: 4px 0; }
+.choices button { flex: 1; font-size: 12px; padding: 3px 4px; }
+.choices button.on.kept { background: var(--kept); color: white; border-color: var(--kept); }
+.choices button.on.uncertain { background: var(--uncertain); color: white; border-color: var(--uncertain); }
+.choices button.on.removed { background: var(--removed); color: white; border-color: var(--removed); }
+details { color: var(--muted); margin-top: 3px; }
+details table { border-collapse: collapse; margin-bottom: 4px; }
+details td { padding: 0 6px 0 0; vertical-align: top; overflow-wrap: anywhere; }

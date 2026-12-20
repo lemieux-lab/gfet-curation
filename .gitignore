@@ -5,3 +5,4 @@ __pycache__/
 slides/
 .quarto/
 .DS_Store
+node_modules/
