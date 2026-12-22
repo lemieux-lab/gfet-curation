@@ -147,9 +147,9 @@ The tiles stay on the page until the tab is changed, so a wrong click is easy to
 
 ## Label some curves by hand, then label uncertain with a model
 
-![](images/pbase-loaded.png){width=72%}
+![](images/model-start.png){width=72%}
 
-Here `labelled_pbase_dataset`: 3,600 curves, 3,051 already labeled by hand, 549 uncertain.
+Here `example_data`: 144 curves, 96 already labeled by hand (78 kept, 18 removed), 48 uncertain.
 **Label uncertain with a model** needs at least one curve kept and one removed by hand; the more, the better.
 
 ## Check the model's labels
@@ -158,16 +158,16 @@ Here `labelled_pbase_dataset`: 3,600 curves, 3,051 already labeled by hand, 549 
 
 A random forest learns from the curves **labeled by hand** and labels the uncertain ones **kept** or
 **removed**, with a *model* badge giving how sure it is, from 50% to 100%.
-The curves labeled by the model come first, the least sure first: here, the ones at 50% and 51%. The message gives its accuracy
-estimated by cross-validation (here 92%). A click on a label confirms or corrects one.
+The curves labeled by the model come first, the least sure first: here, in the *removed* tab, the one at 93%. The message gives
+its accuracy estimated by cross-validation (here 98%). A click on a label confirms or corrects one.
 
 ## Correct, then run the model again
 
 ![](images/model-again.png){width=72%}
 
-Correct at least one curve labeled by the model, then **Run the model again**: it is trained again on all the curves
-labeled by hand (the corrections included) and re-evaluates **only the curves with the *model* badge**. Here 2 corrections:
-14 curves changed label. A curve labeled by hand, even sent back to *uncertain*, is never touched again.
+Confirm or correct at least one curve labeled by the model, then **Run the model again**: it is trained again on all the curves
+labeled by hand (the corrections included) and re-evaluates **only the curves with the *model* badge**. Here the 2 least sure
+confirmed: no label changed. A curve labeled by hand, even sent back to *uncertain*, is never touched again.
 
 ## What the model learns from, what it re-evaluates {.center}
 

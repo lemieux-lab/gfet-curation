@@ -1,6 +1,6 @@
-// Remakes the app screenshots of the slides made with example_data (home, loaded, labeled, download,
-// kept, group-sweep, update, reopened), by driving the app's page (its preload and renderer) in a window of 1400 × 860 at 2x. The other screenshots
-// (the macOS dialogs, and the model ones, made with labelled_pbase_dataset) are not made here.
+// Remakes the app screenshots of the slides, with example_data (home, loaded, labeled, download, kept, group-sweep,
+// update, reopened, model-start, model, model-again), by driving the app's page (its preload and renderer) in a window
+// of 1400 × 860 at 2x. The macOS dialogs and the drop-* images (the mouse dragging files) are not made here.
 //
 // From the root of the repository:
 //   electron/node_modules/.bin/electron slides/screenshots.js [output folder, default slides/images]
@@ -8,6 +8,7 @@ const {app, BrowserWindow, ipcMain} = require("electron");
 const path = require("path");
 const fs = require("fs");
 const os = require("os");
+const {Worker} = require("worker_threads");
 
 const ROOT = path.join(__dirname, "..");
 const E = path.join(ROOT, "electron");
@@ -17,9 +18,16 @@ const OUT = path.resolve(arg || path.join(__dirname, "images"));
 const {loadPaths, writeJson} = require(path.join(E, "src", "files"));
 
 app.commandLine.appendSwitch("force-device-scale-factor", "2");
-// The two calls of main.js the page needs here (no dialog: the paths are given to load-paths)
+// The calls of main.js the page needs here (no dialog: the paths are given to load-paths); the model runs in its
+// thread, as in main.js
 ipcMain.handle("load-paths", (_e, paths, kind) => loadPaths(paths, kind));
+ipcMain.handle("sort-with-model", (_e, examples, targets) => new Promise((resolve, reject) => {
+  const worker = new Worker(path.join(E, "src", "modelWorker.js"), {workerData: {examples, targets}});
+  worker.once("message", m => m.error ? reject(new Error(m.error)) : resolve(m.result));
+  worker.once("error", reject);
+}));
 ipcMain.on("unsaved", () => {});
+ipcMain.on("pending", () => {});
 
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 let win;
@@ -42,7 +50,9 @@ const check = f => js(`(() => { const b = document.querySelector('#fields input[
   " b.checked = true; b.onchange(); })()");
 // rect: only that part of the page ({x, y, width, height}, CSS pixels), the whole window otherwise
 async function shot(name, rect) {
-  await sleep(600);
+  // a new frame painted first (otherwise the capture can be the previous one)
+  await sleep(300); win.webContents.invalidate();
+  await js("new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))"); await sleep(300);
   let img;
   // the capture fails now and then (UnknownVizError): tried again
   for (let k = 1; !img; k++) {
@@ -56,7 +66,7 @@ app.whenReady().then(async () => {
   try {
     fs.mkdirSync(OUT, {recursive: true});
     win = new BrowserWindow({width: 1400, height: 860, useContentSize: true,
-      webPreferences: {preload: path.join(E, "preload.js"), contextIsolation: true, sandbox: true}});
+      webPreferences: {preload: path.join(E, "preload.js"), contextIsolation: true, sandbox: true, backgroundThrottling: false}});
 
     // home: nothing loaded, the mouse on the box Load raw data; only the top of the page (the rest is empty)
     await fresh(); await js(`document.querySelector('.drop[data-kind="data"]').classList.add("over")`);
@@ -116,6 +126,33 @@ app.whenReady().then(async () => {
     await ring("#update", true);
     await shot("reopened");
     fs.rmSync(json, {recursive: true, force: true});
+
+    // model-start: the curves of the first 6 files labeled by hand (removed when they never pass 1 µA or rise steeply
+    // at the start, kept otherwise), those of the last 3 files uncertain
+    const byHand = `(() => { allCurves().forEach(({curve: c}, k) => { if (k >= 96) return;
+      const I = c.I_for.map(Math.abs), mid = I[Math.floor(I.length / 2)];
+      c.Label = Math.max(...I) < 1e-6 || I[0] > 3 * mid ? "removed" : "kept"; }); openTab("uncertain"); })()`;
+    await fresh(); await load(DATA); await js(byHand); await js("window.scrollTo(0, 0)");
+    await shot("model-start");
+
+    // model: Label uncertain with a model, then the tab removed, the least sure first (with example_data the model
+    // agrees with the labels by hand everywhere: its least sure curves are among the removed ones)
+    const runModel = async () => {
+      await js(`document.getElementById("model").click()`); await sleep(300);
+      while (await js(`document.getElementById("model").disabled`)) await sleep(200);
+      await sleep(300); await js("window.scrollTo(0, 0)");
+    };
+    await runModel();
+    console.log("model:", await js(`document.getElementById("msg").innerText`));
+    await js(`openTab("removed")`);
+    await shot("model");
+
+    // model-again: the 2 least sure curves confirmed (removed), then Run the model again
+    await click(0, "removed"); await click(1, "removed");
+    await runModel();
+    console.log("model again:", await js(`document.getElementById("msg").innerText`));
+    await js(`openTab("removed")`);
+    await shot("model-again");
   } catch (e) {
     console.error("Screenshots not made:", e.message);
     process.exitCode = 1;

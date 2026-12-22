@@ -350,16 +350,16 @@ $("model").onclick = async () => {
           `${again ? "re-evaluating the" : "labeling"} ${plural(targets.length, "curve")}${again ? " labeled by the model" : ""}…`);
   try {
     const r = await window.gfet.sortWithModel(examples, targets);
-    let changed = 0;
+    let nChanged = 0;
     r.predictions.forEach(({label, confidence}, k) => {
-      changed += targets[k].Label !== label;
+      nChanged += targets[k].Label !== label;
       Object.assign(targets[k], {Label: label, Curated_by: "model", Confidence: Math.round(confidence * 1000) / 1000});
     });
     lastExamples = key;
     const itemOf = new Map(allCurves().map(({item, curve}) => [curve, item]));
     changed([...new Set(targets.map(c => itemOf.get(c)))]);
     const kept = r.predictions.filter(p => p.label === "kept").length, unsure = r.predictions.filter(p => p.confidence < 0.7).length;
-    showMsg((again ? `<b>The model re-evaluated the ${plural(targets.length, "curve")} it had labeled: ${changed} ` +
+    showMsg((again ? `<b>The model re-evaluated the ${plural(targets.length, "curve")} it had labeled: ${nChanged} ` +
         `changed label</b> (now ${kept} kept, ${targets.length - kept} removed), ` :
         `<b>The model labeled ${plural(targets.length, "curve")}: ${kept} kept, ${targets.length - kept} removed</b>, `) +
       `trained on ${r.nKept} kept and ${r.nRemoved} removed by hand. ` +

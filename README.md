@@ -52,8 +52,8 @@ run the app from its code, `npm test` for the tests, and `npm run dist` to build
 attach to a GitHub release; `npm run dist:win` and `npm run dist:linux` build the Windows `.exe` files and the Linux
 `.AppImage` (all three from a Mac: `npm run dist:all`).
 
-**Publish a new version**: change `version` in `electron/package.json` (e.g. `0.2.0`), commit, then push a tag with
-the same number: `git tag v0.2.0 && git push origin v0.2.0`. The [Release workflow](.github/workflows/release.yml) runs
-the tests, builds the app on macOS, Windows and Linux, and publishes the files as the GitHub release `v0.2.0`
+**Publish a new version**: change `version` in `electron/package.json` (e.g. `1.0.0`), commit, then push a tag with
+the same number: `git tag v1.0.0 && git push origin v1.0.0`. The [Release workflow](.github/workflows/release.yml) runs
+the tests, builds the app on macOS, Windows and Linux, and publishes the files as the GitHub release `v1.0.0`
 (follow it in the *Actions* tab), then deletes the older releases and their tags (only the latest is offered).
 It stops if the tag does not match `version`.
