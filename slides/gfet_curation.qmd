@@ -23,7 +23,7 @@ download the file for your computer.
 |---|---|---|
 | **macOS** (Apple Silicon, Intel) | `…-macos.dmg` | Open it, drag the app into **Applications**, double-click it. The first time, macOS blocks it: see slides 3 and 4 |
 | **Windows** (64-bit) | `…-windows.zip` | Extract it, then double-click **GFET Curator.exe**: see slide 5 |
-| **Linux** (64-bit) | `…-linux.AppImage` | Make it executable, then double-click it: see slide 6 |
+| **Linux** (x86-64, not ARM) | `…-linux.AppImage` | Make it executable, then run it: see slide 6 |
 
 From then on, it opens with a double-click, like any app. It keeps nothing on the computer: its internal files go into a
 temporary folder, deleted when it closes.
@@ -52,6 +52,9 @@ click **Done**, *not* Move to Trash.
 
 **3.** Open **System Settings › Privacy & Security**, scroll down to *Security* and click **Open Anyway**
 next to "GFET Curator was blocked".
+
+**Remove it**: quit it, drag it from Applications to the Trash and empty the Trash. Your JSON files and `labels.csv`
+are not touched. Optionally, in Finder ⇧⌘G `~/Library/Preferences` and trash `org.lemieuxlab.gfet-curator.plist`.
 :::
 ::: {.column width="42%"}
 ![](images/macos-open-dialog.png){width=48%} ![](images/macos-touch-id.png){width=46%}
@@ -76,9 +79,10 @@ From then on, it opens with a double-click.
 
 | | What to do |
 |---|---|
-| **1. Executable** | Once: right-click `…-linux.AppImage` › *Properties* › *Permissions*, check **Allow executing file as program** (or in a terminal: `chmod +x gfet-curator-*-linux.AppImage`) |
-| **2. Open** | Double-click it (or `./gfet-curator-*-linux.AppImage` in a terminal). Nothing is installed: it runs from where it is |
-| **If it does not start** | Ubuntu 22.04 and later need FUSE 2: `sudo apt install libfuse2` (Ubuntu 24.04: `libfuse2t64`). On Ubuntu 24.04, if it still does not start, run it from a terminal with `--no-sandbox` |
+| **1. Executable** | Once: right-click `…-linux.AppImage` › *Properties* › **Executable as Program** (or in a terminal: `chmod +x gfet-curator-*.AppImage`) |
+| **2. Open** | `./gfet-curator-*.AppImage` in a terminal, or double-click it if your file manager allows it. Nothing is installed: it runs from where it is |
+| **If it does not start** | It needs FUSE 2: `sudo apt install libfuse2` on Ubuntu 22.04 and later (`libfuse2t64` on 24.04), `sudo dnf install fuse-libs` on Fedora; without admin rights, run it with `--appimage-extract-and-run`. On Ubuntu 24.04, if it still does not start, add `--no-sandbox` |
+| **No file dialog** | If *Data files* opens no file dialog (remote session, minimal desktop), run it with `--xdg-portal-required-version=99` |
 | **Remove it** | Delete the file: nothing else is kept |
 
 : {tbl-colwidths="[22,78]"}

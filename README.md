@@ -17,6 +17,12 @@ computer. The app is not signed (no paid developer account), so the system warns
    Privacy & Security**, click **Open Anyway** next to "GFET Curator was blocked", and confirm. From then on
    it opens with a double-click.
 
+To remove the app, quit it, then in Finder › Applications drag **GFET Curator** to the Trash (or right-click it ›
+*Move to Trash*) and empty the Trash. That is all: it keeps nothing on the Mac between launches, and your labels
+(the JSON files and `labels.csv` you downloaded) are not touched. Optionally, macOS may leave a small settings file:
+in Finder, *Go › Go to Folder…* (⇧⌘G), type `~/Library/Preferences`, and move `org.lemieuxlab.gfet-curator.plist`
+to the Trash.
+
 **Windows** (64-bit): `gfet-curator-<version>-windows.zip`. Nothing is installed.
 1. Right-click the zip, **Extract All…**, and choose where (Desktop, a USB key…): it makes a folder.
    Double-clicking the zip only shows its content: the app does not run from there.
@@ -26,10 +32,13 @@ computer. The app is not signed (no paid developer account), so the system warns
 
 To remove the app, delete the folder.
 
-**Linux** (64-bit): `gfet-curator-<version>-linux.AppImage`. Make it executable once
-(`chmod +x gfet-curator-*.AppImage`, or *Properties › Allow executing file as program*), then double-click it.
-Ubuntu 22.04 and later need FUSE 2: `sudo apt install libfuse2` (Ubuntu 24.04: `libfuse2t64`). On Ubuntu 24.04, if it
-still does not start, run it from a terminal with `--no-sandbox`. To remove it, delete the file.
+**Linux** (x86-64, not ARM): `gfet-curator-<version>-linux.AppImage`. Make it executable once
+(`chmod +x gfet-curator-*.AppImage`, or *Properties › Executable as Program*), then run it
+(`./gfet-curator-*.AppImage`, or double-click it if your file manager allows it).
+It needs FUSE 2: `sudo apt install libfuse2` on Ubuntu 22.04 and later (`libfuse2t64` on 24.04), `sudo dnf install
+fuse-libs` on Fedora; without admin rights, run it with `--appimage-extract-and-run`. On Ubuntu 24.04, if it still
+does not start, add `--no-sandbox`. If *Data files* opens no file dialog (remote session, minimal desktop), run it with
+`--xdg-portal-required-version=99`. To remove it, delete the file.
 
 The app keeps nothing on the computer between launches: its internal files (caches) go into a temporary folder,
 deleted when it closes. It writes only the JSON files and `labels.csv`, where you download them.
