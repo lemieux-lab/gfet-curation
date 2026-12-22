@@ -16,7 +16,6 @@ format:
 
 ## Download the app: nothing to install {.center}
 
-The app is built with [Electron](https://www.electronjs.org).
 From [github.com/lemieux-lab/gfet-curation/releases](https://github.com/lemieux-lab/gfet-curation/releases/latest),
 download the file for your computer.
 
@@ -28,11 +27,6 @@ download the file for your computer.
 
 From then on, it opens with a double-click, like any app. It keeps nothing on the computer: its internal files go into a
 temporary folder, deleted when it closes.
-
-::: {.trademark}
-Electron and the Electron logo are trademarks of the [OpenJS Foundation](https://openjsf.org); their use here does not
-imply any affiliation with or endorsement by it.
-:::
 
 ## macOS, the first time: Open Anyway {.center}
 
