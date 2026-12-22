@@ -1,5 +1,5 @@
 ---
-title: "Label transfer curves"
+title: "GFET Curator"
 subtitle: "A desktop app to label GFET transfer curves, built with Electron"
 author: "Léa Kaufmann (& Claude"
 date: 2026-12-20
@@ -22,7 +22,7 @@ download the file for your computer.
 | | File | Then |
 |---|---|---|
 | **macOS** (Apple Silicon, Intel) | `…-macos.dmg` | Open it, drag the app into **Applications**, double-click it. The first time, macOS blocks it: see the next slide |
-| **Windows** (64-bit) | `…-windows.zip` | Extract it, then double-click **Label transfer curves.exe**: see slide 4 |
+| **Windows** (64-bit) | `…-windows.zip` | Extract it, then double-click **GFET Curator.exe**: see slide 4 |
 | **Linux** (64-bit) | `…-linux.AppImage` | Make it executable, then double-click it: see slide 5 |
 
 From then on, it opens with a double-click, like any app. It keeps nothing on the computer: its internal files go into a
@@ -51,7 +51,7 @@ with your password or Touch ID.
 | | What to do |
 |---|---|
 | **1. Extract** | Right-click `…-windows.zip` › **Extract All…**, choose where (Desktop, a USB key…), click **Extract**. Double-clicking the zip only shows what is inside: the app does not run from there |
-| **2. Open** | In the folder it made, double-click **Label transfer curves.exe** (the other files are part of the app). For a shortcut: right-click it › *Show more options* › *Create shortcut*, move it to the Desktop |
+| **2. Open** | In the folder it made, double-click **GFET Curator.exe** (the other files are part of the app). For a shortcut: right-click it › *Show more options* › *Create shortcut*, move it to the Desktop |
 | **3. The first time** | *"Windows protected your PC"* (SmartScreen: the app is not signed): click **More info**, then **Run anyway**. From then on, it opens with a double-click |
 | **Remove it** | Delete the folder: nothing was installed, nothing else is kept |
 
@@ -61,8 +61,8 @@ with your password or Touch ID.
 
 | | What to do |
 |---|---|
-| **1. Executable** | Once: right-click `…-linux.AppImage` › *Properties* › *Permissions*, check **Allow executing file as program** (or in a terminal: `chmod +x label-transfer-curves-*-linux.AppImage`) |
-| **2. Open** | Double-click it (or `./label-transfer-curves-*-linux.AppImage` in a terminal). Nothing is installed: it runs from where it is |
+| **1. Executable** | Once: right-click `…-linux.AppImage` › *Properties* › *Permissions*, check **Allow executing file as program** (or in a terminal: `chmod +x gfet-curator-*-linux.AppImage`) |
+| **2. Open** | Double-click it (or `./gfet-curator-*-linux.AppImage` in a terminal). Nothing is installed: it runs from where it is |
 | **If it does not start** | Ubuntu 22.04 and later need FUSE 2: `sudo apt install libfuse2` (Ubuntu 24.04: `libfuse2t64`). On Ubuntu 24.04, if it still does not start, run it from a terminal with `--no-sandbox` |
 | **Remove it** | Delete the file: nothing else is kept |
 

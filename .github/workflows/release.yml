@@ -87,7 +87,7 @@ jobs:
             gh release upload "$GITHUB_REF_NAME" files/* --clobber
           else
             # no generated notes: their "Full Changelog" link compares with the previous tag, deleted below
-            gh release create "$GITHUB_REF_NAME" files/* --title "$GITHUB_REF_NAME" --notes "Label transfer curves $GITHUB_REF_NAME"
+            gh release create "$GITHUB_REF_NAME" files/* --title "$GITHUB_REF_NAME" --notes "GFET Curator $GITHUB_REF_NAME"
           fi
       # Only the latest version is offered: once the new release is published, the older ones and their tags are deleted
       - name: Delete the older releases and their tags

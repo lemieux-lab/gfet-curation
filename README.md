@@ -11,23 +11,23 @@ labeled by hand), and download one JSON per data file, with `labels.csv`, a summ
 On the [Releases page](https://github.com/lemieux-lab/gfet-curation/releases/latest), download the file for your
 computer. The app is not signed (no paid developer account), so the system warns the first time only.
 
-**macOS** (Apple Silicon and Intel): `label-transfer-curves-<version>-macos.dmg`
-1. Open it and drag **Label transfer curves** into **Applications**.
+**macOS** (Apple Silicon and Intel): `gfet-curator-<version>-macos.dmg`
+1. Open it and drag **GFET Curator** into **Applications**.
 2. The first time only, macOS blocks it. Open it once (double-click, then *Done*), then in **System Settings ›
-   Privacy & Security**, click **Open Anyway** next to "Label transfer curves was blocked", and confirm. From then on
+   Privacy & Security**, click **Open Anyway** next to "GFET Curator was blocked", and confirm. From then on
    it opens with a double-click.
 
-**Windows** (64-bit): `label-transfer-curves-<version>-windows.zip`. Nothing is installed.
+**Windows** (64-bit): `gfet-curator-<version>-windows.zip`. Nothing is installed.
 1. Right-click the zip, **Extract All…**, and choose where (Desktop, a USB key…): it makes a folder.
    Double-clicking the zip only shows its content: the app does not run from there.
-2. In that folder, double-click **Label transfer curves.exe** (among many other files: they are the app). To find it
+2. In that folder, double-click **GFET Curator.exe** (among many other files: they are the app). To find it
    faster, right-click it › *Show more options* › *Create shortcut*, and move the shortcut to the Desktop.
 3. The first time, Windows SmartScreen may say "Windows protected your PC": click **More info**, then **Run anyway**.
 
 To remove the app, delete the folder.
 
-**Linux** (64-bit): `label-transfer-curves-<version>-linux.AppImage`. Make it executable once
-(`chmod +x label-transfer-curves-*.AppImage`, or *Properties › Allow executing file as program*), then double-click it.
+**Linux** (64-bit): `gfet-curator-<version>-linux.AppImage`. Make it executable once
+(`chmod +x gfet-curator-*.AppImage`, or *Properties › Allow executing file as program*), then double-click it.
 Ubuntu 22.04 and later need FUSE 2: `sudo apt install libfuse2` (Ubuntu 24.04: `libfuse2t64`). On Ubuntu 24.04, if it
 still does not start, run it from a terminal with `--no-sandbox`. To remove it, delete the file.
 

@@ -1,19 +1,20 @@
-// Remakes the app screenshots of the slides that show example_data (loaded, labeled, kept, twice, group-*), by
-// driving the app's page (its preload and renderer) in a window of 1400 × 860 at 2x. The other screenshots (home,
-// reopened, the macOS dialogs, and the model ones, made with labelled_pbase_dataset) are not made here.
+// Remakes the app screenshots of the slides made with example_data (home, loaded, labeled, kept, reopened, twice,
+// group-*), by driving the app's page (its preload and renderer) in a window of 1400 × 860 at 2x. The other screenshots
+// (the macOS dialogs, and the model ones, made with labelled_pbase_dataset) are not made here.
 //
 // From the root of the repository:
 //   electron/node_modules/.bin/electron slides/screenshots.js [output folder, default slides/images]
 const {app, BrowserWindow, ipcMain} = require("electron");
 const path = require("path");
 const fs = require("fs");
+const os = require("os");
 
 const ROOT = path.join(__dirname, "..");
 const E = path.join(ROOT, "electron");
 const DATA = path.join(ROOT, "example_data");
 const arg = process.argv.slice(2).find(a => !a.startsWith("-") && path.resolve(a) !== __filename);
 const OUT = path.resolve(arg || path.join(__dirname, "images"));
-const {loadPaths} = require(path.join(E, "src", "files"));
+const {loadPaths, writeJson} = require(path.join(E, "src", "files"));
 
 app.commandLine.appendSwitch("force-device-scale-factor", "2");
 // The two calls of main.js the page needs here (no dialog: the paths are given to load-paths)
@@ -30,7 +31,9 @@ async function fresh(scrollbar = false) {
   await sleep(300);
   if (!scrollbar) await win.webContents.insertCSS("::-webkit-scrollbar { display: none; }");
 }
-async function load(p) { await js(`load(window.gfet.loadPaths(${JSON.stringify([p])}, "data"))`); await sleep(300); }
+async function load(p, kind = "data") {
+  await js(`load(window.gfet.loadPaths(${JSON.stringify([p])}, "${kind}"))`); await sleep(300);
+}
 // A click on the label button `l` of tile k of the grid (one curve per tile)
 const click = (k, l) => js(`document.querySelectorAll("#grid .tile")[${k}]` +
   `.querySelector('.choices button[data-l="${l}"]').click()`);
@@ -54,6 +57,9 @@ app.whenReady().then(async () => {
     win = new BrowserWindow({width: 1400, height: 860, useContentSize: true,
       webPreferences: {preload: path.join(E, "preload.js"), contextIsolation: true, sandbox: true}});
 
+    // home: nothing loaded, the mouse on the box Data files
+    await fresh(); await js(`document.querySelector('.drop[data-kind="data"]').classList.add("over")`); await shot("home");
+
     // loaded: the 9 files; labeled: 4 curves removed
     await fresh(); await load(DATA); await shot("loaded");
     for (const k of [0, 12, 14, 22]) await click(k, "removed");
@@ -65,6 +71,13 @@ app.whenReady().then(async () => {
       c.Label = Math.max(...I) < 1e-6 || I[0] > 3 * mid ? "removed" : "kept"; }
       openTab("kept"); })()`);
     await shot("kept");
+
+    // reopened: these labels downloaded (one JSON per data file), then the folder of JSON opened in a new page
+    const json = fs.mkdtempSync(path.join(os.tmpdir(), "gfet-screenshots-"));
+    const folder = path.join(json, "labelled_example_data");
+    for (const it of await js("items")) writeJson(path.join(folder, ...it.relPath.split("/")), it);
+    await fresh(); await load(folder, "json"); await shot("reopened");
+    fs.rmSync(json, {recursive: true, force: true});
 
     // twice: one date, 3 curves labeled, then the whole folder that holds it
     await fresh(); await load(path.join(DATA, "20261104"));

@@ -6,7 +6,8 @@ const fs = require("fs");
 const path = require("path");
 const {spawn} = require("child_process");
 
-const PREFIX = "label-transfer-curves-";
+const PREFIX = "gfet-curator-";
+const OLD_PREFIXES = ["label-transfer-curves-"];  // the app's former name: its folders left behind are deleted too
 
 const isRunning = pid => {
   try { process.kill(pid, 0); return true; }
@@ -18,7 +19,7 @@ function cleanStale(tmpRoot, running = isRunning) {
   let entries;
   try { entries = fs.readdirSync(tmpRoot, {withFileTypes: true}); } catch { return; }
   for (const e of entries) {
-    if (!e.isDirectory() || !e.name.startsWith(PREFIX)) continue;
+    if (!e.isDirectory() || ![PREFIX, ...OLD_PREFIXES].some(p => e.name.startsWith(p))) continue;
     const dir = path.join(tmpRoot, e.name);
     let pid = NaN;
     try { pid = Number(fs.readFileSync(path.join(dir, "pid"), "utf8")); } catch {}

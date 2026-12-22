@@ -1,5 +1,5 @@
 {
-  "name": "gfet-label",
+  "name": "gfet-curator",
   "version": "0.1.6",
   "description": "Label GFET transfer curves (keep / uncertain / remove) and save one JSON per data file",
   "main": "main.js",
@@ -17,8 +17,8 @@
     "electron-builder": "^26.18.0"
   },
   "build": {
-    "appId": "org.lemieuxlab.label-transfer-curves",
-    "productName": "Label transfer curves",
+    "appId": "org.lemieuxlab.gfet-curator",
+    "productName": "GFET Curator",
     "files": [
       "main.js",
       "preload.js",
@@ -39,23 +39,23 @@
       "category": "public.app-category.education",
       "identity": "-",
       "hardenedRuntime": false,
-      "artifactName": "label-transfer-curves-${version}-macos.${ext}"
+      "artifactName": "gfet-curator-${version}-macos.${ext}"
     },
     "dmg": {
-      "title": "Label transfer curves"
+      "title": "GFET Curator"
     },
     "win": {
       "target": [
         "zip"
       ],
-      "artifactName": "label-transfer-curves-${version}-windows.${ext}"
+      "artifactName": "gfet-curator-${version}-windows.${ext}"
     },
     "linux": {
       "target": [
         "AppImage"
       ],
       "category": "Science",
-      "artifactName": "label-transfer-curves-${version}-linux.${ext}"
+      "artifactName": "gfet-curator-${version}-linux.${ext}"
     }
   }
 }

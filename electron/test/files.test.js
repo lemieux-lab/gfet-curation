@@ -10,7 +10,7 @@ const {loadPaths, writeJson, writeLabelsCsv} = require("../src/files");
 const RAW = "Device ID:\tDate:11/4/2026\u00daQ device:PXI1Slot4/\tV_ds:0.050\tNumber of Samples:2\nNotes:\n" +
   "ai0-B4\t\tai2 -B3\t\tV\n1e-6\t2e-6\t-0.7\n1.1e-6\t2.1e-6\t1.0\n1.2e-6\t2.2e-6\t1.0\n1.3e-6\t2.3e-6\t-0.7\n";
 
-function tmpDir() { return fs.mkdtempSync(path.join(os.tmpdir(), "gfet-label-")); }
+function tmpDir() { return fs.mkdtempSync(path.join(os.tmpdir(), "gfet-curator-")); }
 
 test("parses a raw file: header, channels without spaces, forward and backward sweeps", () => {
   const {header, curves} = parseDataText(RAW);

@@ -1,4 +1,4 @@
-# Label transfer curves (Electron app)
+# GFET Curator (Electron app)
 
 Label the GFET transfer curves of data files (keep / uncertain / remove) and download one JSON per data file.
 
@@ -13,9 +13,9 @@ To run it from its code: needs Node.js (`brew install node` on macOS). From this
 npm install   # once: installs Electron
 npm start     # opens the app
 npm test      # tests of the reading and writing of the files and of the model
-npm run dist  # builds dist/label-transfer-curves-<version>-macos.dmg, for Apple Silicon and Intel
-npm run dist:win    # dist/label-transfer-curves-<version>-windows.zip (x64): unzip, run Label transfer curves.exe
-npm run dist:linux  # dist/label-transfer-curves-<version>-linux.AppImage
+npm run dist  # builds dist/gfet-curator-<version>-macos.dmg, for Apple Silicon and Intel
+npm run dist:win    # dist/gfet-curator-<version>-windows.zip (x64): unzip, run GFET Curator.exe
+npm run dist:linux  # dist/gfet-curator-<version>-linux.AppImage
 ```
 
 The app built is signed ad hoc (no Apple developer account): macOS asks to allow it once (*Open Anyway*).
