@@ -21,28 +21,43 @@ download the file for your computer.
 
 | | File | Then |
 |---|---|---|
-| **macOS** (Apple Silicon, Intel) | `…-macos.dmg` | Open it, drag the app into **Applications**, double-click it. The first time, macOS blocks it: see the next slide |
-| **Windows** (64-bit) | `…-windows.zip` | Extract it, then double-click **GFET Curator.exe**: see slide 4 |
-| **Linux** (64-bit) | `…-linux.AppImage` | Make it executable, then double-click it: see slide 5 |
+| **macOS** (Apple Silicon, Intel) | `…-macos.dmg` | Open it, drag the app into **Applications**, double-click it. The first time, macOS blocks it: see slides 3 and 4 |
+| **Windows** (64-bit) | `…-windows.zip` | Extract it, then double-click **GFET Curator.exe**: see slide 5 |
+| **Linux** (64-bit) | `…-linux.AppImage` | Make it executable, then double-click it: see slide 6 |
 
 From then on, it opens with a double-click, like any app. It keeps nothing on the computer: its internal files go into a
 temporary folder, deleted when it closes.
 
+## macOS: install, then the first opening {.center}
+
+:::: {.columns}
+::: {.column width="58%"}
+![](images/macos-dmg.png){width=92%}
+
+**1.** Open the `.dmg` and drag **GFET Curator** into **Applications**.
+:::
+::: {.column width="42%"}
+![](images/macos-not-opened.png){width=72%}
+
+**2.** Double-click the app in Applications. The first time, macOS cannot verify it (it is not signed):
+click **Done**, *not* Move to Trash.
+:::
+::::
+
 ## macOS, the first time: Open Anyway {.center}
 
 :::: {.columns}
-::: {.column width="34%"}
-![](images/macos-not-opened.png){width=88%}
-
-**1.** macOS cannot verify the app (it is not signed): click **Done**, *not* Move to Trash.
-:::
-::: {.column width="66%"}
+::: {.column width="58%"}
 ![](images/macos-open-anyway.png){width=100%}
 
-**2.** Open **System Settings › Privacy & Security**, scroll down to *Security*, click **Open Anyway** and confirm
-with your password or Touch ID.
+**3.** Open **System Settings › Privacy & Security**, scroll down to *Security* and click **Open Anyway**
+next to "GFET Curator was blocked".
+:::
+::: {.column width="42%"}
+![](images/macos-open-dialog.png){width=48%} ![](images/macos-touch-id.png){width=46%}
 
-**3.** Open the app again and click **Open**. From then on, it opens with a double-click.
+**4.** Click **Open Anyway** in the dialog, and confirm with Touch ID or your password.
+From then on, it opens with a double-click.
 :::
 ::::
 
