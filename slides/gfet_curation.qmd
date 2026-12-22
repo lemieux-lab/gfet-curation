@@ -18,7 +18,7 @@ format:
 
 The app is built with [Electron](https://www.electronjs.org).
 From [github.com/lemieux-lab/gfet-curation/releases](https://github.com/lemieux-lab/gfet-curation/releases/latest),
-download the file for your computer from the **latest version**. The app is not signed, so the system warns **the first time only**.
+download the file for your computer.
 
 | | File | Then |
 |---|---|---|

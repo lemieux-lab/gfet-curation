@@ -4,7 +4,7 @@ Label the GFET transfer curves of data files (keep / uncertain / remove) and dow
 
 ## Install and run
 
-To use the app, nothing to install: download the `.dmg` (macOS), `.exe` (Windows) or `.AppImage` (Linux) from the
+To use the app, nothing to install: download the `.dmg` (macOS), `.zip` (Windows) or `.AppImage` (Linux) from the
 [Releases page](https://github.com/lemieux-lab/gfet-curation/releases/latest) (see the [README](../README.md)).
 
 To run it from its code: needs Node.js (`brew install node` on macOS). From this folder:
