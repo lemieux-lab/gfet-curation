@@ -14,16 +14,28 @@ format:
     css: style.css
 ---
 
-## Download the app: nothing to install {.center}
+## Contents {.center}
+
+1. [**Start**](#start): download the app, install it, the home page *(slides 3–9)*
+2. [**Open and view the curves**](#open-and-view-the-curves): load data files or whole folders, group curves on the same plot *(slides 10–13)*
+3. [**Label the transfer curves**](#label-the-transfer-curves): by hand, then with a model *(slides 14–20)*
+4. [**Download, reopen, update**](#download-reopen-update): the JSON files *(slides 21–26)*
+5. [**Get a CSV summary**](#get-a-csv-summary): one row per curve, from the JSON files *(slides 27–28)*
+
+[Summary](#summary) *(slide 29)*
+
+# 1. Start
+
+## Download the app {.center}
 
 From [github.com/lemieux-lab/gfet-curation/releases](https://github.com/lemieux-lab/gfet-curation/releases/latest),
 download the file for your computer.
 
 | | File | Then |
 |---|---|---|
-| **macOS** (Apple Silicon, Intel) | `…-macos.dmg` | Open it, drag the app into **Applications**, double-click it. The first time, macOS blocks it: see slides 3 and 4 |
-| **Windows** (64-bit) | `…-windows.zip` | Extract it, then double-click **GFET Curator.exe**: see slide 5 |
-| **Linux** (x86-64, not ARM) | `…-linux.AppImage` | Make it executable, then run it: see slide 6 |
+| **macOS** (Apple Silicon, Intel) | `…-macos.dmg` | Open it, drag the app into **Applications**, double-click it. The first time, macOS blocks it: see slides 5 and 6 |
+| **Windows** (64-bit) | `…-windows.zip` | Extract it, then double-click **GFET Curator.exe**: see slide 7 |
+| **Linux** (x86-64, not ARM) | `…-linux.AppImage` | Make it executable, then run it: see slide 8 |
 
 From then on, it opens with a double-click, like any app. It keeps nothing on the computer: its internal files go into a
 temporary folder, deleted when it closes.
@@ -91,118 +103,47 @@ From then on, it opens with a double-click.
 
 ![](images/home.png){width=90%}
 
-Click a box to choose files or folders, or **drop them on it**.
+# 2. Open and view the curves
 
-# 1. Label the curves
+## Drag a folder onto Load raw data
 
-## Open data files or folders
+![](images/drop-folder.png){width=100%}
 
-![](images/loaded.png){width=76%}
+The raw data are `.txt` files, straight from the measuring instrument.
 
-**Load raw data**: the raw `.txt` files, straight from the measuring instrument, or folders of them (subfolders included). Every curve starts **uncertain**.
+Drag the files, or a whole folder of them (here `example_data`, subfolders included), from the Finder onto the first box, **Load raw data**, or click the box to choose them.
+
 A file that cannot be read is listed with the reason.
 
-## A data file is loaded only once
+## View the curves
 
-![](images/twice.png){width=50%}
+![](images/loaded.png){width=70%}
 
-Here `example_data/20261104` was loaded and 3 curves labeled, then `example_data`, which holds it: its 3 files are
-kept once, with their labels, and go to `example_data/20261104/...` like the rest of `example_data`.
+Solid line: forward sweep; dashed: backward sweep.
 
-| Loaded | What the app does |
-|---|---|
-| A, then B inside A | B is already loaded: nothing added |
-| B, then A holding B | B kept once, its JSON in `A/B/...` |
-| data files, then their JSON | kept once; labels merged curve by curve: by hand > model > uncertain |
+Every curve starts with the label **uncertain**.
+
+## Group curves on the same plot
+
+![](images/group-sweep.png){width=64%}
+
+Check `Channel` or `Date` (and `PBS_concentration`, `Soaking_time` when the files have them): the curves that share
+them go on one plot, each in its own colour, each with its own *keep* / *uncertain* / *remove*.
+
+*Gate voltage sweep* is always checked: only curves with the same sweep share a plot. Here by `Channel`, the longer
+sweep of `20261209/run2` (up to 1.2 V) gets its own plot (1 curve).
+
+# 3. Label the transfer curves
 
 ## Mark each curve keep or remove
 
 ![](images/labeled.png){width=76%}
 
-Solid line: forward sweep; dashed: backward sweep. The tiles stay on the page until the tab is changed,
-so a wrong click is easy to undo.
+The tiles stay on the page until the tab is changed, so a wrong click is easy to undo.
 
 ## Then check the kept and removed curves
 
 ![](images/kept.png){width=76%}
-
-Each tab shows the curves that had that label when it was opened: send a wrong one back to
-*uncertain*, or to the other label.
-
-# 2. Download the JSON
-
-## One JSON per data file, all in one folder
-
-:::: {.columns}
-::: {.column width="50%"}
-**Download JSON** asks where to save a folder named after what was loaded:
-
-- `labelled_example_data` for the folder `example_data`
-- `labelled_gfet_example` for one file `gfet_example.txt`
-- `labelled_gfet` for files from different places
-
-Each JSON goes into the folders of its data file:
-
-```
-labelled_example_data/
-└── example_data/
-    ├── 20261104/run1/gfet_example.json
-    ├── 20261104/run2/gfet_example.json
-    └── ...
-```
-:::
-::: {.column width="50%"}
-A JSON per data file:
-
-```json
-{"Source_file": ".../example_data/20261104/run1/gfet_example.txt",
- "Header": {"Date": "2026-11-04",
-            "Instrument_id": "PXI1Slot4", ...},
- "Curves": [
-   {"Channel": "ai0-B4", "Label": "kept",
-    "V_for": [...], "V_back": [...],
-    "I_for": [...], "I_back": [...]},
-   ...]}
-```
-
-`Label`: `uncertain`, `kept` or `removed`.
-
-Nothing is written before **Download JSON**: closing the app asks first when labels were not downloaded.
-:::
-::::
-
-## Go on later: open the JSON files
-
-![](images/reopened.png){width=76%}
-
-**Load JSON**: open the folder `labelled_example_data` (or some of its JSON): the labels are back.
-Download again into the same folder: the JSON files of the same name are replaced, after asking.
-
-# 3. Several curves on the same plot
-
-## Same voltage sweep: a necessary condition
-
-![](images/group-sweep.png){width=70%}
-
-*Gate voltage sweep* is always checked: curves go on the same plot only if they have the same number of
-points and forward and backward voltages within 1 mV. Here grouped by `Channel`: the sweep of `20261209/run2` is longer
-(up to 1.2 V), so its curve of each device goes on **another plot** (1 curve); nothing is removed.
-
-## Group by channel
-
-![](images/group-channel.png){width=76%}
-
-Check `Channel`: one plot per device with all its runs, each curve in its own colour, with its own
-*keep* / *uncertain* / *remove* (the label stays per curve; a removed curve fades).
-
-## Group by channel and date
-
-![](images/group-both.png){width=76%}
-
-One plot per device and per day: the 3 runs of a date on the same plot. `PBS_concentration` and
-`Soaking_time` are offered too when the files have them.
-
-# 4. Label the uncertain curves with a model
 
 ## Label some curves by hand, then label uncertain with a model
 
@@ -240,14 +181,119 @@ example, even in the *kept* or *removed* tab: the model does not learn from its 
 | labeled by the model, then confirmed or corrected by a click | yes (the badge is gone) | no |
 | uncertain | no | no (only the first run labels them) |
 
+# 4. Download, reopen, update
+
+## The app saves everything in JSON files
+
+:::: {.columns style="justify-content: space-between"}
+::: {.column width="54%"}
+```json
+{"Source_file": ".../20261104/run1/gfet_example.txt",
+ "Header": {"Date": "2026-11-04",
+            "Instrument_id": "PXI1Slot4",
+            "V_gate(start)": "-0.700",
+            "V_gate(stop)": "1.000",
+            "V_ds": "0.050", ...},
+ "Curves": [
+   {"Channel": "ai0-B4", "Label": "kept",
+    "V_for": [-0.700, -0.694, ...],
+    "V_back": [...],
+    "I_for": [...], "I_back": [...]},
+   {"Channel": "ai1-B5", "Label": "removed",
+    "Curated_by": "model", "Confidence": 0.87,
+    "V_for": [...], ...},
+   ...]}
+```
+:::
+::: {.column width="42%"}
+- `Source_file`: the data file it comes from
+- `Header`: the header of that file, as is
+- `Curves`: one per channel (16 here), with its `Label`: `uncertain`, `kept` or `removed`
+- `V_for`, `V_back`: the gate voltage of the forward and backward sweeps (V); `I_for`, `I_back`: the current (A)
+- `Curated_by` and `Confidence`: only for a curve labeled by the model and not checked by hand
+:::
+::::
+
+In Python: `curves = json.load(open("gfet_example.json"))["Curves"]`
+
+## Download JSON
+
+:::: {.columns style="justify-content: space-between"}
+::: {.column width="46%"}
+![](images/download.png){width=100%}
+
+Download at any time, even if you are not done with the labeling.
+:::
+::: {.column width="46%"}
+**Download JSON** asks where to save a folder named after what was loaded:
+
+- `labelled_example_data` for the folder `example_data`
+- `labelled_gfet_example` for one file `gfet_example.txt`
+- `labelled_gfet` for several files or folders selected together
+
+Each JSON goes into the folders of its data file:
+
+```
+labelled_example_data/
+└── example_data/
+    ├── 20261104/run1/gfet_example.json
+    ├── 20261104/run2/gfet_example.json
+    └── ...
+```
+
+::: {style="margin-top: 1.2em"}
+Nothing is written before **Download JSON**: closing the app asks first when labels were not downloaded.
+:::
+:::
+::::
+
+## Then Download JSON becomes Update
+
+![](images/update.png){width=76%}
+
+Once the JSON files are downloaded, **Download JSON** is replaced by **Update**: it writes the new labels into these same JSON files.
+
+## Go on later: open the JSON files
+
+![](images/drop-json.png){width=100%}
+
+Drag the downloaded folder (here `labelled_example_data`), or some of its JSON files, onto the second box, **Load JSON**, or click the box to choose them: the labels are back.
+
+## Then go on labeling
+
+![](images/reopened.png){width=76%}
+
+**Update** writes the new labels into the same JSON files.
+
+# 5. Get a CSV summary
+
+## Get a CSV summary
+
+![](images/drop-csv.png){width=85%}
+
+Drag the downloaded folder (or some of its JSON files) onto the third box, **Get CSV summary**, or click the box to choose them, then where to save the CSV, named after them (`labelled_example_data.csv`). One row per curve:
+
+::: {style="font-size: 0.8em"}
+| JSON_file | Date | Channel | Label | Curated_by | Confidence | Source_file |
+|---|---|---|---|---|---|---|
+| `.../run1/gfet_example.json` | 2026‑11‑04 | ai0-B4 | removed | hand | | `.../run1/gfet_example.txt` |
+| `.../run1/gfet_example.json` | 2026‑11‑04 | ai3-B6 | removed | model | 0.874 | `.../run1/gfet_example.txt` |
+| `.../run1/gfet_example.json` | 2026‑11‑04 | ai4-B7 | uncertain | | | `.../run1/gfet_example.txt` |
+:::
+
+::: {style="font-size: 1.3em; margin-top: 0.6em"}
+⚠️ The CSV is a snapshot: make it again after **Update**.
+:::
+
 ## Summary
 
 | Step | What the app does |
 |---|---|
-| Open | data files (`.txt`), JSON files, or folders of them; drop them on the home page |
-| Loaded twice | each data file once; labels merged: by hand > model > uncertain |
+| On the computer | nothing installed, nothing kept between launches: only the JSON files and the CSV summaries are written |
+| Open | data files (`.txt`), JSON files, or folders of them |
+| Group curves | by `Channel`, `Date` (`PBS_concentration`, `Soaking_time`), only for curves with the same voltage sweep |
 | Label | *keep* / *uncertain* / *remove*, in the tabs *uncertain*, *kept*, *removed* |
-| Same plot | by `Channel`, `Date` (`PBS_concentration`, `Soaking_time`), only for curves with the same voltage sweep |
 | Model | trained on the curves labeled by hand, labels the uncertain ones, marked *model* to check; *Run the model again* after corrections re-evaluates only those |
-| Download | one JSON per data file, in `labelled_<folder>`, in the folders of the data files |
-| On the computer | nothing installed, nothing kept between launches: only the JSON files are written |
+| Download | one JSON per data file, in `labelled_<folder>` |
+| Update | replaces *Download JSON* once the JSON files exist: writes the new labels into them |
+| CSV summary | from JSON files: one row per curve with its label (by hand or by the model); ⚠️ a snapshot: make it again after *Update* |

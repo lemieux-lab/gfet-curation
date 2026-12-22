@@ -50,7 +50,7 @@ The app built is signed ad hoc (no Apple developer account): macOS asks to allow
 4. **Download JSON**: all the JSON files go into one folder (choose where; it can be renamed), each in the folders of
    its data file: `labelled_example_data/example_data/20261104/run1/gfet_example.json`. The name proposed is `labelled_<folder>` when
    the files come from one folder (`labelled_example_data`), `labelled_<file>` for one file (`labelled_gfet_example`), and
-   `labelled_gfet` otherwise. When that
+   `labelled_gfet` for several files or folders selected together. When that
    folder exists, only the JSON files of the same name are replaced, after asking. A file is downloaded only once: the files that already have
    a JSON file (opened, or downloaded before) are left out, and the button is hidden when every file has one (JSON files
    opened, or all downloaded): Update writes their new labels (a second copy would not be kept up to date by Update).

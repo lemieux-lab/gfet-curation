@@ -1,5 +1,5 @@
-// Remakes the app screenshots of the slides made with example_data (home, loaded, labeled, kept, reopened, twice,
-// group-*), by driving the app's page (its preload and renderer) in a window of 1400 × 860 at 2x. The other screenshots
+// Remakes the app screenshots of the slides made with example_data (home, loaded, labeled, download,
+// kept, group-sweep, update, reopened), by driving the app's page (its preload and renderer) in a window of 1400 × 860 at 2x. The other screenshots
 // (the macOS dialogs, and the model ones, made with labelled_pbase_dataset) are not made here.
 //
 // From the root of the repository:
@@ -67,36 +67,55 @@ app.whenReady().then(async () => {
     for (const k of [0, 12, 14, 22]) await click(k, "removed");
     await js("window.scrollTo(0, 0)"); await shot("labeled");
 
+    // download: the page of labeled, Download JSON circled in red, most curves still uncertain
+    // a red ring around an element (on), or none
+    const ring = (sel, on) => js(`void Object.assign(document.querySelector('${sel}').style,` +
+      (on ? `{outline: "3px solid #d62728", outlineOffset: "4px", borderRadius: "6px"})` : `{outline: ""})`));
+    await ring("#download", true);
+    await shot("download");
+    await ring("#download", false);
+
     // kept: every curve labeled, removed when it never passes 1 µA or rises steeply at the start (27 curves)
     await js(`(() => { for (const {curve: c} of allCurves()) {
       const I = c.I_for.map(Math.abs), mid = I[Math.floor(I.length / 2)];
       c.Label = Math.max(...I) < 1e-6 || I[0] > 3 * mid ? "removed" : "kept"; }
       openTab("kept"); })()`);
+    // the tab kept circled in red
+    await ring("#tabs .kept", true);
     await shot("kept");
 
-    // reopened: these labels downloaded (one JSON per data file), then the folder of JSON opened in a new page
+    // group-sweep: by channel, page 2: plots of several curves, then the first plots with 1 curve (the longer sweep of 20261209/run2)
+    await fresh(true); await load(DATA); await check("Channel");
+    await js(`document.getElementById("next").click()`); await sleep(300);
+    // scrolled so that the row above it (plots of several curves) starts right under the bar
+    await js(`(() => { const ts = [...document.querySelectorAll("#grid .tile")];
+      const k = ts.findIndex(t => t.querySelector(".name small").textContent === "(1 curve)");
+      const above = ts[k - 4], bar = document.querySelector(".bar").getBoundingClientRect().bottom;
+      window.scrollBy(0, above.getBoundingClientRect().top - bar - 10); })()`);
+    // the boxes (Gate voltage sweep, always checked, and those that can be checked) in one red ring
+    await js(`(() => { const ls = [...document.querySelectorAll("#fields label")];
+      const w = document.createElement("span"); ls[0].before(w); w.append(...ls);
+      Object.assign(w.style, {outline: "3px solid #d62728", outlineOffset: "4px", borderRadius: "6px", display: "inline-flex", gap: "inherit", fontWeight: "normal"}); })()`);
+    await shot("group-sweep");
+
+    // update: just after Download JSON (the 4 curves of labeled removed): Update in its place, circled in red
+    await fresh(); await load(DATA);
+    for (const k of [0, 12, 14, 22]) await click(k, "removed");
+    await js(`(() => { for (const it of items) it.jsonFile = "labelled_example_data/" + it.relPath.replace(/\\.[^.]*$/, ".json");
+      showInfo(); showMsg("Saved 9 JSON files in /Users/me/Documents/labelled_example_data. <b>Update</b> now writes to these files.");
+      window.scrollTo(0, 0); })()`);
+    await ring("#update", true);
+    await shot("update");
+
+    // reopened: these labels downloaded (one JSON per data file, 4 curves removed, the others uncertain), then the
+    // folder of JSON opened in a new page: on the tab uncertain, the work goes on; Update circled in red
     const json = fs.mkdtempSync(path.join(os.tmpdir(), "gfet-screenshots-"));
     const folder = path.join(json, "labelled_example_data");
     for (const it of await js("items")) writeJson(path.join(folder, ...it.relPath.split("/")), it);
-    await fresh(); await load(folder, "json"); await shot("reopened");
+    await fresh(); await load(folder, "json");
+    await ring("#update", true);
+    await shot("reopened");
     fs.rmSync(json, {recursive: true, force: true});
-
-    // twice: one date, 3 curves labeled, then the whole folder that holds it
-    await fresh(); await load(path.join(DATA, "20261104"));
-    await click(0, "removed"); await click(1, "kept"); await click(2, "kept");
-    await load(DATA); await shot("twice");
-
-    // group-channel, then group-both: by channel, then by channel and date
-    await fresh(); await load(DATA); await check("Channel"); await shot("group-channel");
-    await check("header:Date"); await shot("group-both");
-
-    // group-sweep: by channel, page 2, scrolled to the first plot with 1 curve (the longer sweep of 20261209/run2)
-    await fresh(true); await load(DATA); await check("Channel");
-    await js(`document.getElementById("next").click()`); await sleep(300);
-    await js(`(() => { const t = [...document.querySelectorAll("#grid .tile")]
-      .find(t => t.querySelector(".name small").textContent === "(1 curve)");
-      window.scrollBy(0, t.getBoundingClientRect().top - 300); })()`);
-    await shot("group-sweep");
   } catch (e) {
     console.error("Screenshots not made:", e.message);
     process.exitCode = 1;
