@@ -40,12 +40,13 @@ const click = (k, l) => js(`document.querySelectorAll("#grid .tile")[${k}]` +
 // Checks a field of "Same plot for the curves with the same"
 const check = f => js(`(() => { const b = document.querySelector('#fields input[value="${f}"]');` +
   " b.checked = true; b.onchange(); })()");
-async function shot(name) {
+// rect: only that part of the page ({x, y, width, height}, CSS pixels), the whole window otherwise
+async function shot(name, rect) {
   await sleep(600);
   let img;
   // the capture fails now and then (UnknownVizError): tried again
   for (let k = 1; !img; k++) {
-    try { img = await win.webContents.capturePage(); } catch (e) { if (k === 3) throw e; await sleep(1000); }
+    try { img = await win.webContents.capturePage(rect); } catch (e) { if (k === 3) throw e; await sleep(1000); }
   }
   fs.writeFileSync(path.join(OUT, name + ".png"), img.toPNG());
   console.log(`${name}.png`, img.getSize());
@@ -57,8 +58,9 @@ app.whenReady().then(async () => {
     win = new BrowserWindow({width: 1400, height: 860, useContentSize: true,
       webPreferences: {preload: path.join(E, "preload.js"), contextIsolation: true, sandbox: true}});
 
-    // home: nothing loaded, the mouse on the box Data files
-    await fresh(); await js(`document.querySelector('.drop[data-kind="data"]').classList.add("over")`); await shot("home");
+    // home: nothing loaded, the mouse on the box Load raw data; only the top of the page (the rest is empty)
+    await fresh(); await js(`document.querySelector('.drop[data-kind="data"]').classList.add("over")`);
+    await shot("home", {x: 0, y: 0, width: 1400, height: 300});
 
     // loaded: the 9 files; labeled: 4 curves removed
     await fresh(); await load(DATA); await shot("loaded");

@@ -7,6 +7,8 @@
 //   name        what the page shows: the file, relative to what was given ("data/run1/gfet_example.txt")
 //   relPath     where its JSON goes, relative to the folder chosen at download ("data/run1/gfet_example.json")
 //   sourceFile  the raw data file it comes from (absolute path), or null when unknown
+//   jsonFile    the JSON file of this app it was read from (absolute path), that Save writes back; absent otherwise
+//               (a data file, or a JSON of the older app: those are only downloaded)
 const fs = require("fs");
 const path = require("path");
 const {loadDataFile} = require("./rawFile");
@@ -57,7 +59,7 @@ function readJson(file, relPath) {
   if (!Array.isArray(curves) || !curves.length) throw new Error("no curves in this JSON");
   const isFolderJson = curves.some(c => c && typeof c === "object" && ("Path" in c || "path" in c));
   if (!isFolderJson)
-    return [{input: file, name: relPath, relPath, sourceFile: content.Source_file ?? null,
+    return [{input: file, name: relPath, relPath, jsonFile: file, sourceFile: content.Source_file ?? null,
              header: content.Header && typeof content.Header === "object" ? content.Header : {},
              curves: curves.map((c, k) => checkCurve(c, `Curve ${k + 1}`))}];
   const folder = content.Data_folder ?? content.data_folder ?? null, byPath = new Map();
@@ -117,8 +119,8 @@ function writeJson(target, item) {
   fs.renameSync(tmp, target);
 }
 
-// labels.csv: one row per curve of the items, to count or filter the labels in Excel or pandas without reading the
-// JSON. Curated_by: "hand" or "model" for a kept or removed curve (empty when uncertain); Confidence for the model's.
+// The CSV summary: one row per curve of the items, to count or filter the labels in Excel or pandas without reading
+// the JSON. Curated_by: "hand" or "model" for a kept or removed curve (empty when uncertain); Confidence for the model's.
 // Header fields used to group curves are columns too: Date always, PBS_concentration and Soaking_time when a file has them.
 const CSV_HEADER_FIELDS = ["PBS_concentration", "Soaking_time"];
 const csvCell = v => {
@@ -140,14 +142,17 @@ function labelsCsv(items) {
   return "\ufeff" + rows.map(r => r.map(csvCell).join(",")).join("\r\n") + "\r\n";
 }
 
-// Writes folder/labels.csv from all the JSON files of the folder (not only those just saved), so that it always
-// matches the folder; a JSON that is not this app's is skipped. Returns its path.
-function writeLabelsCsv(folder) {
-  const {items} = loadPaths([folder], "json");
-  const target = path.join(folder, "labels.csv"), tmp = `${target}.tmp`;
+// The CSV summary of the items written to the file the user chose, through a temporary file
+function writeCsv(target, items) {
+  const tmp = `${target}.tmp`;
   fs.writeFileSync(tmp, labelsCsv(items), "utf8");
   fs.renameSync(tmp, target);
-  return target;
 }
 
-module.exports = {loadPaths, writeJson, itemJson, labelsCsv, writeLabelsCsv, findFiles, LABELS};
+// Save: each item written back to the JSON file it was read from (or downloaded to). Returns the files written.
+function saveInPlace(items) {
+  for (const it of items) writeJson(it.jsonFile, it);
+  return items.map(it => it.jsonFile);
+}
+
+module.exports = {loadPaths, writeJson, itemJson, labelsCsv, writeCsv, saveInPlace, findFiles, LABELS};

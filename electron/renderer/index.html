@@ -11,28 +11,30 @@
   <h1>GFET Curator</h1>
   <span class="info" id="info"></span>
   <span class="spacer"></span>
-  <button id="addData" hidden>Add data…</button>
-  <button id="addJson" hidden>Add JSON…</button>
   <button class="model" id="model" hidden title="Trains a model on the curves kept and removed by hand, then labels the uncertain curves">Label uncertain with a model</button>
-  <button class="primary" id="download" hidden>Download JSON</button>
+  <button class="primary" id="update" hidden title="Update the JSON files with the new labels">Update</button>
+  <button class="primary" id="download" hidden title="Writes one JSON per data file in a folder you choose (only the files that have no JSON file yet: for the others, use Update)">Download JSON</button>
   <button id="clear" hidden>Close all</button>
 </header>
 <div class="msg" id="msg" hidden></div>
 
 <main>
 <section id="home">
-  <p class="intro">Give the app GFET data files to label their transfer curves (<b>keep</b>, <b>uncertain</b> or
-    <b>remove</b>), then download one JSON per data file. Click a box to choose files or folders, or drop them on it.</p>
   <div class="drops">
     <button class="drop" data-kind="data">
-      <span class="drop-title">Data files</span>
+      <span class="drop-title">Load raw data</span>
       <span>.txt files, or folders of them<br>(their subfolders included)</span>
       <span class="legend">Every curve starts uncertain.</span>
     </button>
     <button class="drop" data-kind="json">
-      <span class="drop-title">JSON files</span>
+      <span class="drop-title">Load JSON</span>
       <span>JSON files downloaded before, or folders of them</span>
-      <span class="legend">To go on with their labels.</span>
+      <span class="legend">To go on with their labels: Update writes them back.</span>
+    </button>
+    <button class="drop" data-kind="csv">
+      <span class="drop-title">Get CSV summary</span>
+      <span>JSON files downloaded before, or folders of them</span>
+      <span class="legend">One row per curve with its label. Not opened for labeling.</span>
     </button>
   </div>
 </section>

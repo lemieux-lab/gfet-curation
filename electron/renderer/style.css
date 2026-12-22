@@ -26,8 +26,7 @@ button:disabled { opacity: .5; cursor: default; }
 .msg .close { padding: 0 6px; border: none; background: none; font-size: 16px; color: var(--muted); }
 
 /* Home */
-.intro { max-width: 760px; margin: 40px auto 20px; font-size: 16px; line-height: 1.45; }
-.drops { display: flex; gap: 20px; max-width: 760px; margin: 0 auto; }
+.drops { display: flex; gap: 20px; max-width: 1000px; margin: 40px auto 0; }
 .drop { flex: 1; display: flex; flex-direction: column; gap: 8px; align-items: center; text-align: center;
         padding: 36px 20px; border: 2px dashed #9aa1a9; border-radius: 12px; font-size: 15px; }
 .drop:hover, .drop.over { border-color: var(--blue); background: #eef4fb; }

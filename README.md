@@ -2,7 +2,7 @@
 
 A desktop app ([Electron](https://www.electronjs.org)) to **label GFET transfer curves**: open data files, JSON files or
 folders of them, label each curve *keep*, *uncertain* or *remove* (by hand, or with a model trained on the curves
-labeled by hand), and download one JSON per data file, with `labels.csv`, a summary with one row per curve. It runs on macOS, Windows and Linux.
+labeled by hand), and save one JSON per data file. It runs on macOS, Windows and Linux.
 
 **User guide**: [user_guide.pdf](user_guide.pdf).
 
@@ -19,7 +19,7 @@ computer. The app is not signed (no paid developer account), so the system warns
 
 To remove the app, quit it, then in Finder › Applications drag **GFET Curator** to the Trash (or right-click it ›
 *Move to Trash*) and empty the Trash. That is all: it keeps nothing on the Mac between launches, and your labels
-(the JSON files and `labels.csv` you downloaded) are not touched. Optionally, macOS may leave a small settings file:
+(the JSON files you saved) are not touched. Optionally, macOS may leave a small settings file:
 in Finder, *Go › Go to Folder…* (⇧⌘G), type `~/Library/Preferences`, and move `org.lemieuxlab.gfet-curator.plist`
 to the Trash.
 
@@ -37,11 +37,11 @@ To remove the app, delete the folder.
 (`./gfet-curator-*.AppImage`, or double-click it if your file manager allows it).
 It needs FUSE 2: `sudo apt install libfuse2` on Ubuntu 22.04 and later (`libfuse2t64` on 24.04), `sudo dnf install
 fuse-libs` on Fedora; without admin rights, run it with `--appimage-extract-and-run`. On Ubuntu 24.04, if it still
-does not start, add `--no-sandbox`. If *Data files* opens no file dialog (remote session, minimal desktop), run it with
+does not start, add `--no-sandbox`. If *Load raw data* opens no file dialog (remote session, minimal desktop), run it with
 `--xdg-portal-required-version=99`. To remove it, delete the file.
 
 The app keeps nothing on the computer between launches: its internal files (caches) go into a temporary folder,
-deleted when it closes. It writes only the JSON files and `labels.csv`, where you download them.
+deleted when it closes. It writes only the JSON files, where you choose.
 
 Usage, JSON format and code: [electron/README.md](electron/README.md).
 

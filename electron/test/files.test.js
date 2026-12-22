@@ -5,7 +5,7 @@ const fs = require("fs");
 const os = require("os");
 const path = require("path");
 const {parseDataText, isoDate} = require("../src/rawFile");
-const {loadPaths, writeJson, writeLabelsCsv} = require("../src/files");
+const {loadPaths, writeJson, writeCsv, saveInPlace} = require("../src/files");
 
 const RAW = "Device ID:\tDate:11/4/2026\u00daQ device:PXI1Slot4/\tV_ds:0.050\tNumber of Samples:2\nNotes:\n" +
   "ai0-B4\t\tai2 -B3\t\tV\n1e-6\t2e-6\t-0.7\n1.1e-6\t2.1e-6\t1.0\n1.2e-6\t2.2e-6\t1.0\n1.3e-6\t2.3e-6\t-0.7\n";
@@ -69,7 +69,7 @@ test("a file of the wrong kind, or a JSON that is not one of this app, is an err
   assert.match(loadPaths([file], "data").errors[0].message, /not a \.txt file/);
 });
 
-test("labels.csv: one row per curve of all the JSON files of the folder, who labeled it, the model's confidence", () => {
+test("CSV summary: one row per curve of the items, who labeled it, the model's confidence", () => {
   const dir = tmpDir(), data = path.join(dir, "data, 2026");  // a comma in the path: the cell is quoted
   for (const run of ["run1", "run2"]) {
     fs.mkdirSync(path.join(data, run), {recursive: true});
@@ -79,12 +79,11 @@ test("labels.csv: one row per curve of all the JSON files of the folder, who lab
   items[0].curves[0].Label = "kept";
   Object.assign(items[0].curves[1], {Label: "removed", Curated_by: "model", Confidence: 0.73456});
   items[1].header.PBS_concentration = "0.1x";
-  const out = path.join(dir, "out");
-  writeJson(path.join(out, items[0].relPath), items[0]);
-  writeLabelsCsv(out);
-  writeJson(path.join(out, items[1].relPath), items[1]);  // saved later on its own: the CSV still lists both
-  const text = fs.readFileSync(writeLabelsCsv(out), "utf8");
+  const target = path.join(dir, "labels.csv");
+  writeCsv(target, items);
+  const text = fs.readFileSync(target, "utf8");
   assert.ok(text.startsWith("\ufeff"));
+  assert.ok(!fs.existsSync(`${target}.tmp`));
   const src = f => `"${path.join(data, f, "gfet_example.txt")}"`;
   assert.deepStrictEqual(text.slice(1).split("\r\n"), [
     "JSON_file,Date,PBS_concentration,Channel,Label,Curated_by,Confidence,Source_file",
@@ -94,3 +93,38 @@ test("labels.csv: one row per curve of all the JSON files of the folder, who lab
     `"data, 2026/run2/gfet_example.json",2026-11-04,0.1x,ai2-B3,uncertain,,,${src("run2")}`,
     ""]);
 });
+
+test("Save: the JSON files opened written back in place, and nothing else", () => {
+  const dir = tmpDir(), data = path.join(dir, "data");
+  for (const run of ["run1", "run2"]) {
+    fs.mkdirSync(path.join(data, run), {recursive: true});
+    fs.writeFileSync(path.join(data, run, "gfet_example.txt"), RAW, "latin1");
+  }
+  const out = path.join(dir, "labelled_data");
+  for (const it of loadPaths([data], "data").items) writeJson(path.join(out, it.relPath), it);
+  const before = findAll(out);
+
+  // the folder opened: each JSON file knows its own path
+  const {items} = loadPaths([out], "json");
+  assert.deepStrictEqual(items.map(i => i.jsonFile), items.map(i => path.join(out, i.relPath)));
+  items[0].curves[0].Label = "kept";
+  assert.deepStrictEqual(saveInPlace(items), items.map(i => i.jsonFile));
+  assert.deepStrictEqual(loadPaths([items[0].jsonFile], "json").items[0].curves.map(c => c.Label), ["kept", "uncertain"]);
+
+  // one JSON file opened alone: only it is written
+  const one = loadPaths([path.join(out, "data", "run2", "gfet_example.json")], "json").items;
+  one[0].curves[1].Label = "removed";
+  saveInPlace(one);
+  assert.deepStrictEqual(loadPaths([out], "json").items.map(i => i.curves.map(c => c.Label)),
+    [["kept", "uncertain"], ["uncertain", "removed"]]);
+  assert.deepStrictEqual(findAll(out), before);  // no other file made (no temporary file)
+
+  // a JSON of the older app has no JSON file to write back
+  const old = path.join(dir, "old.json");
+  fs.writeFileSync(old, JSON.stringify({Curves: [{Path: "a.txt", Channel: "c", Status: "kept", V_for: [0], V_back: [0], I_for: [1], I_back: [1]}]}));
+  assert.strictEqual(loadPaths([old], "json").items[0].jsonFile, undefined);
+});
+
+function findAll(dir) {
+  return fs.readdirSync(dir, {recursive: true}).map(String).sort();
+}

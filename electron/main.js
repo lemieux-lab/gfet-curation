@@ -4,7 +4,7 @@ const {app, BrowserWindow, dialog, ipcMain} = require("electron");
 const fs = require("fs");
 const path = require("path");
 const {Worker} = require("worker_threads");
-const {loadPaths, writeJson, writeLabelsCsv} = require("./src/files");
+const {loadPaths, writeJson, writeCsv, saveInPlace} = require("./src/files");
 const {cleanStale, makeTempDataDir, removeDir, removeAfterExit} = require("./src/tempData");
 
 // Nothing kept between launches (see src/tempData.js): the internal files go into a temporary folder of this launch,
@@ -19,7 +19,13 @@ app.setAppLogsPath(path.join(dataDir, "logs"));
 app.on("will-quit", () => { removeDir(dataDir); removeAfterExit(dataDir); });
 
 let win;
-let unsaved = false;  // labels changed since the last download: closing the window asks first
+let pending = "";  // what the page has not written yet (see pendingText in renderer.js): closing the window asks first
+// The files Update may write: the JSON files opened or downloaded in this launch (the page cannot name another file)
+const savable = new Set();
+function loaded(r) {
+  for (const it of r.items) if (it.jsonFile) savable.add(it.jsonFile);
+  return r;
+}
 
 function createWindow() {
   win = new BrowserWindow({
@@ -29,10 +35,10 @@ function createWindow() {
   });
   win.loadFile(path.join(__dirname, "renderer", "index.html"));
   win.on("close", e => {
-    if (!unsaved) return;
+    if (!pending) return;
     const answer = dialog.showMessageBoxSync(win, {
-      type: "warning", buttons: ["Cancel", "Quit without downloading"], defaultId: 0, cancelId: 0,
-      message: "The labels were not downloaded", detail: "The labels given since the last download will be lost.",
+      type: "warning", buttons: ["Cancel", "Quit anyway"], defaultId: 0, cancelId: 0,
+      message: "The last labels are not written", detail: `${pending}\n\nThese labels will be lost.`,
     });
     if (answer === 0) e.preventDefault();
   });
@@ -45,11 +51,11 @@ ipcMain.handle("open", async (_e, kind) => {
     properties: ["openFile", "openDirectory", "multiSelections"],
     filters: kind === "json" ? [{name: "JSON", extensions: ["json"]}] : [{name: "Data files", extensions: ["txt"]}],
   });
-  return r.canceled ? null : loadPaths(r.filePaths, kind);
+  return r.canceled ? null : loaded(loadPaths(r.filePaths, kind));
 });
 
 // Files or folders dropped on the page
-ipcMain.handle("load-paths", (_e, paths, kind) => loadPaths(paths, kind));
+ipcMain.handle("load-paths", (_e, paths, kind) => loaded(loadPaths(paths, kind)));
 
 // The name proposed for the download folder: labelled_<the file> for one file (labelled_gfet_example),
 // labelled_<the folder> when all the files come from one folder (labelled_data), labelled_gfet otherwise
@@ -61,8 +67,7 @@ function downloadFolderName(items) {
 }
 
 // One JSON per item, all in one folder (see downloadFolderName; the user chooses where and may rename it), each
-// with the folders of its data file: labelled_data/data/run1/gfet_example.json; then labels.csv, one row per curve
-// of all the JSON files of the folder
+// with the folders of its data file: labelled_data/data/run1/gfet_example.json
 ipcMain.handle("download", async (_e, items) => {
   const r = await dialog.showSaveDialog(win, {
     title: `Save the ${items.length === 1 ? "JSON file" : `${items.length} JSON files`} in a folder`,
@@ -82,7 +87,49 @@ ipcMain.handle("download", async (_e, items) => {
     detail: `They will be replaced, e.g. ${existing[0]}. The other files of the folder are kept.`,
   }) === 0) return null;
   items.forEach((it, k) => writeJson(targets[k], it));
-  return {folder, files: targets, csv: writeLabelsCsv(folder)};
+  targets.forEach(t => savable.add(t));  // Update then writes to these files
+  return {folder, files: targets};
+});
+
+// Update: the items that have a JSON file (opened or downloaded) written back to it; returns the files written
+ipcMain.handle("update", (_e, items) => {
+  const other = items.find(it => !savable.has(it.jsonFile));
+  if (other) throw new Error(`${other.jsonFile} was not opened or downloaded in this app`);
+  return saveInPlace(items);
+});
+
+// The CSV proposed, next to what was given: <folder>.csv for one folder (labelled_example_data.csv), <file>.csv for
+// one JSON file (gfet_example.csv), <their folder>.csv for several (in that folder), labels.csv when they share none
+function csvSummaryPath(paths) {
+  if (paths.length === 1) return path.join(path.dirname(paths[0]), path.basename(paths[0]).replace(/\.json$/i, "") + ".csv");
+  const dirs = new Set(paths.map(p => path.dirname(p)));
+  const [dir] = dirs;
+  return dirs.size === 1 ? path.join(dir, path.basename(dir) + ".csv") : path.join(path.dirname(paths[0]), "labels.csv");
+}
+
+// CSV summary (home page): JSON files or folders, chosen (paths null) or dropped, read and summed up in one CSV, one
+// row per curve, in the file the user chooses. They are not loaded for labeling. Returns {target, files, curves, errors}
+// (target null when the save dialog is canceled), or null when the open dialog is canceled.
+ipcMain.handle("csv-summary", async (_e, paths) => {
+  if (!paths) {
+    const r = await dialog.showOpenDialog(win, {
+      title: "JSON files or folders to sum up in a CSV", buttonLabel: "Choose",
+      properties: ["openFile", "openDirectory", "multiSelections"], filters: [{name: "JSON", extensions: ["json"]}],
+    });
+    if (r.canceled || !r.filePaths.length) return null;
+    paths = r.filePaths;
+  }
+  const {items, errors} = loadPaths(paths, "json");
+  const result = {target: null, files: items.length, curves: items.reduce((n, it) => n + it.curves.length, 0), errors};
+  if (!items.length) return result;
+  const r = await dialog.showSaveDialog(win, {
+    title: "Save the CSV summary", buttonLabel: "Save", defaultPath: csvSummaryPath(paths),
+    filters: [{name: "CSV", extensions: ["csv"]}], properties: ["createDirectory", "showOverwriteConfirmation"],
+  });
+  if (r.canceled || !r.filePath) return result;
+  result.target = path.extname(r.filePath) ? r.filePath : `${r.filePath}.csv`;
+  writeCsv(result.target, items);
+  return result;
 });
 
 // Trains the model on the examples (labeled by hand) and labels the targets, in a thread of its own
@@ -92,7 +139,7 @@ ipcMain.handle("sort-with-model", (_e, examples, targets) => new Promise((resolv
   worker.once("error", reject);
 }));
 
-ipcMain.on("unsaved", (_e, value) => { unsaved = !!value; });
+ipcMain.on("pending", (_e, text) => { pending = String(text || ""); });
 
 app.whenReady().then(createWindow);
 app.on("window-all-closed", () => app.quit());

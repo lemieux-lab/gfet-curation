@@ -23,8 +23,8 @@ The app built is signed ad hoc (no Apple developer account): macOS asks to allow
 ## Usage
 
 1. Open **data files** (`.txt`), or folders of them (subfolders included), or **JSON files** downloaded before, or
-   folders of them: click a box of the home page, or drop files or folders on it. *Add data…* / *Add JSON…* add more
-   later. A file that cannot be read is listed with the reason.
+   folders of them: click a box of the home page, or drop files or folders on it (to open other files, *Close all*
+   first). A file that cannot be read is listed with the reason.
 
    **A data file is loaded once**, however it comes: given twice, in a folder and in one of its subfolders (in any
    order), or as a data file and as its JSON. Its JSON goes into the folders of the biggest folder given (B, then A
@@ -51,11 +51,31 @@ The app built is signed ad hoc (no Apple developer account): macOS asks to allow
    its data file: `labelled_example_data/example_data/20261104/run1/gfet_example.json`. The name proposed is `labelled_<folder>` when
    the files come from one folder (`labelled_example_data`), `labelled_<file>` for one file (`labelled_gfet_example`), and
    `labelled_gfet` otherwise. When that
-   folder exists, only the JSON files of the same name are replaced, after asking. The app also asks before closing
-   when labels were not downloaded.
+   folder exists, only the JSON files of the same name are replaced, after asking. A file is downloaded only once: the files that already have
+   a JSON file (opened, or downloaded before) are left out, and the button is hidden when every file has one (JSON files
+   opened, or all downloaded): Update writes their new labels (a second copy would not be kept up to date by Update).
+5. **Update** (shown once a JSON file of this app is opened, or the JSON files downloaded): writes the labels again, in
+   place and without asking, into the JSON files opened or downloaded since the app was opened (or since *Close all*).
+   It writes nothing else. The files loaded from data files, or from a JSON of the older app, have no JSON file of their
+   own yet: Download JSON them once, then Update writes to the files downloaded.
 
-   The folder also gets **`labels.csv`**, one row per curve of all its JSON files (rebuilt at each download), to count
-   or filter the labels in Excel or pandas: see [labels.csv](#labelscsv-one-row-per-curve).
+**Get CSV summary** (home page): choose JSON files of this app, or folders of them (or drop them on the box), then where to
+save the CSV (proposed next to them, named after them: `labelled_example_data.csv` for the folder
+`labelled_example_data`, `gfet_example.csv` for the file `gfet_example.json`). It writes one row per curve, to count or filter the labels in
+Excel or pandas; the JSON files are not opened for labeling. The CSV is a snapshot: make it again after changing labels.
+
+```
+JSON_file,Date,Channel,Label,Curated_by,Confidence,Source_file
+example_data/20261104/run1/gfet_example.json,2026-11-04,ai0-B4,kept,hand,,/…/example_data/20261104/run1/gfet_example.txt
+example_data/20261104/run1/gfet_example.json,2026-11-04,ai1-B5,removed,model,0.735,/…/example_data/20261104/run1/gfet_example.txt
+```
+
+`Curated_by`: `hand` or `model` for a kept or removed curve, empty when uncertain; `Confidence`: the model's.
+`PBS_concentration` and `Soaking_time` are columns too when a file has them. Comma-separated, UTF-8: in pandas
+`pd.read_csv("labelled_example_data.csv")`; in an Excel set to French, open it with *Data › From Text/CSV*.
+
+Before closing the app, or *Close all*, a warning lists what the last label changes were not written to: the JSON files
+not updated, and the files never downloaded (click Download JSON).
 
 A JSON of the older (Python) version of the app (one JSON for a whole folder) can also be opened: it is split into one JSON per data
 file, its statuses as labels.
@@ -71,19 +91,6 @@ file, its statuses as labels.
 `Label`: `uncertain`, `kept` or `removed`. A curve labeled by the model, not checked by hand, also has
 `"Curated_by": "model"` and `"Confidence"` (0.5 to 1). Currents in A, voltages in V.
 
-## labels.csv (one row per curve)
-
-```
-JSON_file,Date,Channel,Label,Curated_by,Confidence,Source_file
-example_data/20261104/run1/gfet_example.json,2026-11-04,ai0-B4,kept,hand,,/…/example_data/20261104/run1/gfet_example.txt
-example_data/20261104/run1/gfet_example.json,2026-11-04,ai1-B5,removed,model,0.735,/…/example_data/20261104/run1/gfet_example.txt
-```
-
-`Curated_by`: `hand` or `model` for a kept or removed curve, empty when uncertain; `Confidence`: the model's.
-`PBS_concentration` and `Soaking_time` are columns too when a file has them. Comma-separated, UTF-8: in pandas
-`pd.read_csv("labels.csv")`; in an Excel set to French, open it with *Data › From Text/CSV*. The JSON files remain the
-reference: the CSV is rebuilt from them.
-
 ## Code (Electron process model)
 
 - [main.js](main.js): the main process: the window, the system dialogs, reading and writing the files.
@@ -91,5 +98,5 @@ reference: the CSV is rebuilt from them.
 - [renderer/](renderer/): the page (labeling, plots), it holds the labels in memory until they are downloaded.
 - [src/model.js](src/model.js): the model (its own random forest: no package needed), run in a thread of its own by [src/modelWorker.js](src/modelWorker.js).
 - [src/rawFile.js](src/rawFile.js): reads a raw data file;
-  [src/files.js](src/files.js): folders, JSON files, writing (the JSON files and labels.csv);
+  [src/files.js](src/files.js): folders, JSON files, writing (the JSON files and the CSV summary);
   [src/tempData.js](src/tempData.js): the app's internal files in a temporary folder, deleted when it closes (nothing kept).

@@ -1,5 +1,5 @@
-// The page: choose files, label the curves, download the JSON files. It reaches the files only through window.gfet
-// (preload.js); everything loaded stays in memory here until it is downloaded.
+// The page: choose files, label the curves, save or download the JSON files. It reaches the files only through
+// window.gfet (preload.js); everything loaded stays in memory here until it is saved or downloaded.
 const LABELS = ["uncertain", "kept", "removed"];  // also the order of the tabs
 const BUTTONS = {kept: "keep", uncertain: "uncertain", removed: "remove"};
 const HELP = {uncertain: "Label each curve: keep it, or remove it. The tiles stay on the page until you change tab.",
@@ -14,9 +14,24 @@ const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
 let items = [];                   // one per data file: {input, name, relPath, sourceFile, header, curves}
 let tab = "uncertain", tabCurves = [], page = 0;  // the curves of the tab, fixed when it is opened
-let unsaved = false;              // labels changed since the last download
+// item.dirty: its labels changed since its JSON was last written (or since it was loaded)
 
-function setUnsaved(value) { unsaved = value; window.gfet.setUnsaved(value); }
+// What is not written yet, one line each, or "" when everything is: shown before closing the app or Close all
+function pendingText() {
+  const dirty = items.filter(it => it.dirty), stale = dirty.filter(it => it.jsonFile).length;
+  const lines = [];
+  if (stale) lines.push(`${plural(stale, "JSON file")} not updated with the last labels.`);
+  if (dirty.length > stale) lines.push(`The labels of ${plural(dirty.length - stale, "file")} not downloaded: ` +
+    "click Download JSON.");
+  return lines.join("\n");
+}
+// Tells the main process what closing the app would lose
+const sendPending = () => window.gfet.setPending(pendingText());
+// The labels of these items changed: their JSON files are now out of date
+function changed(changedItems) {
+  for (const it of changedItems) it.dirty = true;
+  sendPending();
+}
 const allCurves = () => items.flatMap(item => item.curves.map(curve => ({item, curve})));
 const byModel = c => c.Curated_by === "model";
 
@@ -68,7 +83,10 @@ async function load(promise) {
   for (const item of r.items) {
     const old = byKey.get(keyOf(item));
     if (old) {
-      twice++; relabeled += mergeInto(old, item);
+      twice++;
+      const n = mergeInto(old, item);
+      if (n) { relabeled += n; changed([old]); }
+      if (!old.jsonFile && item.jsonFile) old.jsonFile = item.jsonFile;
       // the folders of the biggest folder given win: B, then A holding B → its JSON goes to A/B/..., like the rest of A
       if (depth(item.relPath) > depth(old.relPath)) { old.relPath = uniqueRelPath(item.relPath, old); old.name = item.name; }
       continue;
@@ -84,51 +102,91 @@ async function load(promise) {
     htmlList(r.errors.map(e => `${e.path}: ${e.message}`));
   showMsg(html, !added && !twice);
   if (added || twice) openTab(items.length === added ? "uncertain" : tab);
-  if (relabeled) setUnsaved(true);
   showInfo();
 }
 
 function showInfo() {
   const loaded = items.length > 0;
   $("info").textContent = loaded ? `${plural(items.length, "file")} · ${plural(allCurves().length, "curve")}` : "";
-  for (const id of ["addData", "addJson", "download", "clear", "model"]) $(id).hidden = !loaded;
+  for (const id of ["download", "clear", "model"]) $(id).hidden = !loaded;
+  $("update").hidden = !items.some(it => it.jsonFile);
+  // Download JSON only for files that have no JSON file yet (a JSON opened, or downloaded before, is updated instead)
+  $("download").hidden = items.every(it => it.jsonFile);
   $("home").hidden = loaded; $("labeling").hidden = !loaded;
 }
 
 for (const drop of document.querySelectorAll(".drop")) {
   const kind = drop.dataset.kind;
-  drop.onclick = () => load(window.gfet.open(kind));
+  drop.onclick = () => kind === "csv" ? csvSummary(null) : load(window.gfet.open(kind));
   drop.addEventListener("dragover", e => { e.preventDefault(); drop.classList.add("over"); });
   drop.addEventListener("dragleave", () => drop.classList.remove("over"));
   drop.addEventListener("drop", e => {
     e.preventDefault(); drop.classList.remove("over");
     const paths = [...e.dataTransfer.files].map(f => window.gfet.pathOf(f)).filter(Boolean);
-    if (paths.length) load(window.gfet.loadPaths(paths, kind));
+    if (!paths.length) return;
+    if (kind === "csv") csvSummary(paths); else load(window.gfet.loadPaths(paths, kind));
   });
+}
+
+// CSV summary of JSON files (chosen when paths is null), written where the user chooses; nothing loaded for labeling
+async function csvSummary(paths) {
+  let r;
+  try { r = await window.gfet.csvSummary(paths); } catch (e) { return showMsg("No CSV written: " + esc(e.message), true); }
+  if (!r) return;  // dialog canceled
+  let html = r.target ? `Saved the CSV summary of ${plural(r.files, "JSON file")} (${plural(r.curves, "curve")}) in ${esc(r.target)}.`
+    : r.files ? "No CSV written." : "No CSV written: no JSON file of this app was found.";
+  if (r.errors.length) html += ` <b>${plural(r.errors.length, "file")} could not be read:</b>` +
+    htmlList(r.errors.map(e => `${e.path}: ${e.message}`));
+  showMsg(html, !r.target);
 }
 // A file dropped elsewhere would replace the page
 document.addEventListener("dragover", e => e.preventDefault());
 document.addEventListener("drop", e => e.preventDefault());
-$("addData").onclick = () => load(window.gfet.open("data"));
-$("addJson").onclick = () => load(window.gfet.open("json"));
 
 $("clear").onclick = () => {
-  if (unsaved && !confirm("The labels were not downloaded: they will be lost. Close all anyway?")) return;
-  items = []; lastExamples = null; setUnsaved(false); $("msg").hidden = true; showInfo();
+  const pending = pendingText();
+  if (pending && !confirm(`Not written yet:\n\n${pending}\n\nThese labels will be lost. Close all anyway?`)) return;
+  items = []; lastExamples = null; sendPending(); $("msg").hidden = true; showInfo();
 };
 
 /* ---------- Download: one JSON per data file ---------- */
+// Only the files that have no JSON file yet: a file is never downloaded twice (Update would then write only to the
+// last copy), its new labels go into its JSON file with Update
 $("download").onclick = async () => {
+  const toDownload = items.filter(it => !it.jsonFile), already = items.length - toDownload.length;
+  if (!toDownload.length) return showMsg("<b>Nothing to download: every file already has its JSON file</b> (opened, or " +
+    "downloaded before). Click <b>Update</b> to write the new labels into them: a new download would make a second " +
+    "copy that Update would not keep up to date.", true);
   $("download").disabled = true;
   try {
-    const r = await window.gfet.download(items);
+    const r = await window.gfet.download(toDownload);
     if (r) {
-      setUnsaved(false);
+      // Update now writes to these JSON files
+      toDownload.forEach((it, k) => { it.jsonFile = r.files[k]; it.dirty = false; });
+      sendPending();
+      showInfo();
       showMsg(`Saved ${r.files.length === 1 ? "1 JSON file" : `${r.files.length} JSON files`} in ${esc(r.folder)}` +
-        ", in the folders of their data files, and <b>labels.csv</b>: one row per curve of the folder.");
+        ". <b>Update</b> now writes to these files." +
+        (already ? ` The other ${plural(already, "file")} already had ${already === 1 ? "its JSON file" : "their JSON files"}: ` +
+          "not downloaded again, <b>Update</b> writes to them." : ""));
     }
   } catch (e) { showMsg("Not saved: " + esc(e.message), true); }
   $("download").disabled = false;
+};
+
+/* ---------- Update: the JSON files opened or downloaded written again in place ---------- */
+$("update").onclick = async () => {
+  const toSave = items.filter(it => it.jsonFile), others = items.length - toSave.length;
+  $("update").disabled = true;
+  try {
+    const files = await window.gfet.update(toSave);
+    for (const it of toSave) it.dirty = false;
+    sendPending();
+    showMsg(`Updated ${files.length === 1 ? "1 JSON file" : `${files.length} JSON files`}.` + (others ? ` <b>${plural(others, "file")} ` +
+      `${others === 1 ? "has" : "have"} no JSON file yet</b> (loaded from data files, or from a JSON of the older app): ` +
+      "use <b>Download JSON</b> for them." : ""));
+  } catch (e) { showMsg("Not updated: " + esc(e.message), true); }
+  $("update").disabled = false;
 };
 
 /* ---------- Labeling: one plot per curve, or the curves that share the values of the checked fields ---------- */
@@ -216,7 +274,7 @@ function showPage() {
     `<p>No ${tab} curve when this tab was opened.</p>`;
   $("grid").querySelectorAll(".choices button").forEach(b => b.onclick = () => {
     const g = shown[+b.dataset.g], {curve} = g[+b.dataset.k], box = b.closest(".curve-row") || b.closest(".tile");
-    if (curve.Label !== b.dataset.l || byModel(curve)) setUnsaved(true);
+    if (curve.Label !== b.dataset.l || byModel(curve)) changed([g[+b.dataset.k].item]);
     curve.Label = b.dataset.l;
     delete curve.Curated_by; delete curve.Confidence;  // now labeled by hand
     box.querySelector(".by-model")?.remove();
@@ -298,7 +356,8 @@ $("model").onclick = async () => {
       Object.assign(targets[k], {Label: label, Curated_by: "model", Confidence: Math.round(confidence * 1000) / 1000});
     });
     lastExamples = key;
-    setUnsaved(true);
+    const itemOf = new Map(allCurves().map(({item, curve}) => [curve, item]));
+    changed([...new Set(targets.map(c => itemOf.get(c)))]);
     const kept = r.predictions.filter(p => p.label === "kept").length, unsure = r.predictions.filter(p => p.confidence < 0.7).length;
     showMsg((again ? `<b>The model re-evaluated the ${plural(targets.length, "curve")} it had labeled: ${changed} ` +
         `changed label</b> (now ${kept} kept, ${targets.length - kept} removed), ` :
