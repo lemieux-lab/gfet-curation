@@ -1,4 +1,4 @@
-# gfet-curation
+# GFET PickPlot
 
 A desktop app ([Electron](https://www.electronjs.org)) to **label GFET transfer curves**: open data files, JSON files or
 folders of them, label each curve *keep*, *uncertain* or *remove* (by hand, or with a model trained on the curves
