@@ -1,6 +1,6 @@
 # GFET PickPlot
 
-A desktop app ([Electron](https://www.electronjs.org)) to **label GFET transfer curves**: open data files, JSON files or
+A desktop app ([Electron](https://www.electronjs.org)) to **view and label GFET transfer curves**: open data files, JSON files or
 folders of them, label each curve *keep*, *uncertain* or *remove* (by hand, or with a model trained on the curves
 labeled by hand), and save one JSON per data file. It runs on macOS, Windows and Linux.
 
