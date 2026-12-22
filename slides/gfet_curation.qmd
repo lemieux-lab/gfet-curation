@@ -93,11 +93,6 @@ From then on, it opens with a double-click.
 
 Click a box to choose files or folders, or **drop them on it**.
 
-**Get CSV summary**: JSON files or folders → one CSV, one row per curve with its label, named after them
-(`labelled_example_data.csv`).
-
-Example dataset: `example_data/` with 3 dates × 3 runs, one file per run, 16 channels per file → **144 curves**.
-
 # 1. Label the curves
 
 ## Open data files or folders
@@ -106,8 +101,6 @@ Example dataset: `example_data/` with 3 dates × 3 runs, one file per run, 16 ch
 
 **Load raw data**: the raw `.txt` files, straight from the measuring instrument, or folders of them (subfolders included). Every curve starts **uncertain**.
 A file that cannot be read is listed with the reason.
-
-To add new data: **Add data…** / **Add JSON…**
 
 ## A data file is loaded only once
 
@@ -182,7 +175,7 @@ Nothing is written before **Download JSON**: closing the app asks first when lab
 
 ![](images/reopened.png){width=76%}
 
-**Load JSON** (or *Add JSON…*): open the folder `labelled_example_data` (or some of its JSON): the labels are back.
+**Load JSON**: open the folder `labelled_example_data` (or some of its JSON): the labels are back.
 Download again into the same folder: the JSON files of the same name are replaced, after asking.
 
 # 3. Several curves on the same plot
