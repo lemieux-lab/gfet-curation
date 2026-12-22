@@ -73,7 +73,7 @@ with your password or Touch ID.
 ![](images/home.png){width=78%}
 
 Click a box to choose files or folders, or **drop them on it**.
-Example dataset: `data/` with 3 dates × 3 runs, one file per run, 16 channels per file → **144 curves**.
+Example dataset: `example_data/` with 3 dates × 3 runs, one file per run, 16 channels per file → **144 curves**.
 
 # 1. Label the curves
 
@@ -90,8 +90,8 @@ To add new data: **Add data…** / **Add JSON…**
 
 ![](images/twice.png){width=50%}
 
-Here `data/20261104` was loaded and 3 curves labeled, then `data`, which holds it: its 3 files are
-kept once, with their labels, and go to `data/20261104/...` like the rest of `data`.
+Here `example_data/20261104` was loaded and 3 curves labeled, then `example_data`, which holds it: its 3 files are
+kept once, with their labels, and go to `example_data/20261104/...` like the rest of `example_data`.
 
 | Loaded | What the app does |
 |---|---|
@@ -121,16 +121,16 @@ Each tab shows the curves that had that label when it was opened: send a wrong o
 ::: {.column width="50%"}
 **Download JSON** asks where to save a folder named after what was loaded:
 
-- `labelled_data` for the folder `data`
+- `labelled_example_data` for the folder `example_data`
 - `labelled_gfet_example` for one file `gfet_example.txt`
 - `labelled_gfet` for files from different places
 
 Each JSON goes into the folders of its data file:
 
 ```
-labelled_data/
+labelled_example_data/
 ├── labels.csv
-└── data/
+└── example_data/
     ├── 20261104/run1/gfet_example.json
     ├── 20261104/run2/gfet_example.json
     └── ...
@@ -140,7 +140,7 @@ labelled_data/
 A JSON per data file:
 
 ```json
-{"Source_file": ".../data/20261104/run1/gfet_example.txt",
+{"Source_file": ".../example_data/20261104/run1/gfet_example.txt",
  "Header": {"Date": "2026-11-04",
             "Instrument_id": "PXI1Slot4", ...},
  "Curves": [
@@ -168,7 +168,7 @@ Nothing is written before **Download JSON**: closing the app asks first when lab
 
 ![](images/reopened.png){width=76%}
 
-**JSON files** (or *Add JSON…*): open the folder `labelled_data` (or some of its JSON): the labels are back.
+**JSON files** (or *Add JSON…*): open the folder `labelled_example_data` (or some of its JSON): the labels are back.
 Download again into the same folder: the JSON files of the same name are replaced, after asking.
 
 # 3. Several curves on the same plot

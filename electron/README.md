@@ -48,8 +48,8 @@ The app built is signed ad hoc (no Apple developer account): macOS asks to allow
    The curves with the model badge are never training examples, even in the kept or removed tab: the model learns
    only from the curves labeled by hand.
 4. **Download JSON**: all the JSON files go into one folder (choose where; it can be renamed), each in the folders of
-   its data file: `labelled_data/data/20261104/run1/gfet_example.json`. The name proposed is `labelled_<folder>` when
-   the files come from one folder (`labelled_data`), `labelled_<file>` for one file (`labelled_gfet_example`), and
+   its data file: `labelled_example_data/example_data/20261104/run1/gfet_example.json`. The name proposed is `labelled_<folder>` when
+   the files come from one folder (`labelled_example_data`), `labelled_<file>` for one file (`labelled_gfet_example`), and
    `labelled_gfet` otherwise. When that
    folder exists, only the JSON files of the same name are replaced, after asking. The app also asks before closing
    when labels were not downloaded.
@@ -63,7 +63,7 @@ file, its statuses as labels.
 ## JSON format (one per data file)
 
 ```json
-{"Source_file": "/…/data/20261104/run1/gfet_example.txt",
+{"Source_file": "/…/example_data/20261104/run1/gfet_example.txt",
  "Header": {"Date": "2026-11-04", "Instrument_id": "PXI1Slot4", "V_ds": "0.050", "…": "…"},
  "Curves": [{"Channel": "ai0-B4", "Label": "kept", "V_for": […], "V_back": […], "I_for": […], "I_back": […]}]}
 ```
@@ -75,8 +75,8 @@ file, its statuses as labels.
 
 ```
 JSON_file,Date,Channel,Label,Curated_by,Confidence,Source_file
-data/20261104/run1/gfet_example.json,2026-11-04,ai0-B4,kept,hand,,/…/data/20261104/run1/gfet_example.txt
-data/20261104/run1/gfet_example.json,2026-11-04,ai1-B5,removed,model,0.735,/…/data/20261104/run1/gfet_example.txt
+example_data/20261104/run1/gfet_example.json,2026-11-04,ai0-B4,kept,hand,,/…/example_data/20261104/run1/gfet_example.txt
+example_data/20261104/run1/gfet_example.json,2026-11-04,ai1-B5,removed,model,0.735,/…/example_data/20261104/run1/gfet_example.txt
 ```
 
 `Curated_by`: `hand` or `model` for a kept or removed curve, empty when uncertain; `Confidence`: the model's.
