@@ -2,11 +2,9 @@
 
 A desktop app ([Electron](https://www.electronjs.org)) to **label GFET transfer curves**: open data files, JSON files or
 folders of them, label each curve *keep*, *uncertain* or *remove* (by hand, or with a model trained on the curves
-labeled by hand), and download one JSON per data file, with `labels.csv`, a summary with one row per curve. It runs on macOS, Windows and Linux (the Windows and Linux
-versions are built but not yet tested).
+labeled by hand), and download one JSON per data file, with `labels.csv`, a summary with one row per curve. It runs on macOS, Windows and Linux.
 
-**User guide**: [user_guide.pdf](user_guide.pdf), every step illustrated with screenshots of the app. Its source: [slides/gfet_curation.qmd](slides/gfet_curation.qmd)
-([Quarto](https://quarto.org) slides: `quarto render slides/gfet_curation.qmd`, then print to PDF).
+**User guide**: [user_guide.pdf](user_guide.pdf).
 
 ## Download the app (nothing to install)
 
