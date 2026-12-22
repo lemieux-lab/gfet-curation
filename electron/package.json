@@ -26,6 +26,9 @@
       "src/**"
     ],
     "asar": false,
+    "electronLanguages": [
+      "en"
+    ],
     "directories": {
       "output": "dist"
     },
