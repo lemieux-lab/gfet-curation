@@ -32,7 +32,7 @@ test("needs examples of both labels; too few for the accuracy gives null", () =>
 });
 
 test("the JSON keeps what the model sorted (Curated_by, Confidence), and only that", () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "gfet-curator-")), file = path.join(dir, "a.json");
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "gfet-pickplot-")), file = path.join(dir, "a.json");
   const curves = [{...curve("kept", 0), Curated_by: "model", Confidence: 0.81}, curve("removed", 1)];
   writeJson(file, {sourceFile: null, header: {}, curves});
   const [item] = loadPaths([file], "json").items;

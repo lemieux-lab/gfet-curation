@@ -1,6 +1,6 @@
 {
-  "name": "gfet-curator",
-  "version": "0.1.9",
+  "name": "gfet-pickplot",
+  "version": "0.2.0",
   "description": "Label GFET transfer curves (keep / uncertain / remove) and save one JSON per data file",
   "main": "main.js",
   "private": true,
@@ -17,8 +17,8 @@
     "electron-builder": "^26.18.0"
   },
   "build": {
-    "appId": "org.lemieuxlab.gfet-curator",
-    "productName": "GFET Curator",
+    "appId": "org.lemieuxlab.gfet-pickplot",
+    "productName": "GFET PickPlot",
     "files": [
       "main.js",
       "preload.js",
@@ -39,23 +39,23 @@
       "category": "public.app-category.education",
       "identity": "-",
       "hardenedRuntime": false,
-      "artifactName": "gfet-curator-${version}-macos.${ext}"
+      "artifactName": "gfet-pickplot-${version}-macos.${ext}"
     },
     "dmg": {
-      "title": "GFET Curator"
+      "title": "GFET PickPlot"
     },
     "win": {
       "target": [
         "zip"
       ],
-      "artifactName": "gfet-curator-${version}-windows.${ext}"
+      "artifactName": "gfet-pickplot-${version}-windows.${ext}"
     },
     "linux": {
       "target": [
         "AppImage"
       ],
       "category": "Science",
-      "artifactName": "gfet-curator-${version}-linux.${ext}"
+      "artifactName": "gfet-pickplot-${version}-linux.${ext}"
     }
   }
 }

@@ -6,8 +6,8 @@ const fs = require("fs");
 const path = require("path");
 const {spawn} = require("child_process");
 
-const PREFIX = "gfet-curator-";
-const OLD_PREFIXES = ["label-transfer-curves-"];  // the app's former name: its folders left behind are deleted too
+const PREFIX = "gfet-pickplot-";
+const OLD_PREFIXES = ["label-transfer-curves-", "gfet-curator-"];  // the app's former names: their folders left behind are deleted too
 
 const isRunning = pid => {
   try { process.kill(pid, 0); return true; }

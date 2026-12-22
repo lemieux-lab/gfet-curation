@@ -29,7 +29,7 @@ function loaded(r) {
 
 function createWindow() {
   win = new BrowserWindow({
-    width: 1280, height: 860, title: "GFET Curator",
+    width: 1280, height: 860, title: "GFET PickPlot",
     webPreferences: {preload: path.join(__dirname, "preload.js"), contextIsolation: true, sandbox: true,
                      nodeIntegration: false},
   });

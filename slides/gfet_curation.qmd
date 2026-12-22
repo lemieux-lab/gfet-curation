@@ -1,5 +1,5 @@
 ---
-title: "GFET Curator"
+title: "GFET PickPlot"
 subtitle: "A desktop app to label GFET transfer curves, built with Electron"
 author: "Léa Kaufmann (& Claude"
 date: 2026-12-20
@@ -34,7 +34,7 @@ download the file for your computer.
 | | File | Then |
 |---|---|---|
 | **macOS** (Apple Silicon, Intel) | `…-macos.dmg` | Open it, drag the app into **Applications**, double-click it. The first time, macOS blocks it: see slides 5 and 6 |
-| **Windows** (64-bit) | `…-windows.zip` | Extract it, then double-click **GFET Curator.exe**: see slide 7 |
+| **Windows** (64-bit) | `…-windows.zip` | Extract it, then double-click **GFET PickPlot.exe**: see slide 7 |
 | **Linux** (x86-64, not ARM) | `…-linux.AppImage` | Make it executable, then run it: see slide 8 |
 
 From then on, it opens with a double-click, like any app. It keeps nothing on the computer: its internal files go into a
@@ -46,7 +46,7 @@ temporary folder, deleted when it closes.
 ::: {.column width="58%"}
 ![](images/macos-dmg.png){width=92%}
 
-**1.** Open the `.dmg` and drag **GFET Curator** into **Applications**.
+**1.** Open the `.dmg` and drag **GFET PickPlot** into **Applications**.
 :::
 ::: {.column width="42%"}
 ![](images/macos-not-opened.png){width=72%}
@@ -63,10 +63,10 @@ click **Done**, *not* Move to Trash.
 ![](images/macos-open-anyway.png){width=100%}
 
 **3.** Open **System Settings › Privacy & Security**, scroll down to *Security* and click **Open Anyway**
-next to "GFET Curator was blocked".
+next to "GFET PickPlot was blocked".
 
 **Remove it**: quit it, drag it from Applications to the Trash and empty the Trash. Your JSON files are
-not touched. Optionally, in Finder ⇧⌘G `~/Library/Preferences` and trash `org.lemieuxlab.gfet-curator.plist`.
+not touched. Optionally, in Finder ⇧⌘G `~/Library/Preferences` and trash `org.lemieuxlab.gfet-pickplot.plist`.
 :::
 ::: {.column width="42%"}
 ![](images/macos-open-dialog.png){width=48%} ![](images/macos-touch-id.png){width=46%}
@@ -81,7 +81,7 @@ From then on, it opens with a double-click.
 | | What to do |
 |---|---|
 | **1. Extract** | Right-click `…-windows.zip` › **Extract All…**, choose where (Desktop, a USB key…), click **Extract**. Double-clicking the zip only shows what is inside: the app does not run from there |
-| **2. Open** | In the folder it made, double-click **GFET Curator.exe** (the other files are part of the app). For a shortcut: right-click it › *Show more options* › *Create shortcut*, move it to the Desktop |
+| **2. Open** | In the folder it made, double-click **GFET PickPlot.exe** (the other files are part of the app). For a shortcut: right-click it › *Show more options* › *Create shortcut*, move it to the Desktop |
 | **3. The first time** | *"Windows protected your PC"* (SmartScreen: the app is not signed): click **More info**, then **Run anyway**. From then on, it opens with a double-click |
 | **Remove it** | Delete the folder: nothing was installed, nothing else is kept |
 
@@ -91,8 +91,8 @@ From then on, it opens with a double-click.
 
 | | What to do |
 |---|---|
-| **1. Executable** | Once: right-click `…-linux.AppImage` › *Properties* › **Executable as Program** (or in a terminal: `chmod +x gfet-curator-*.AppImage`) |
-| **2. Open** | `./gfet-curator-*.AppImage` in a terminal, or double-click it if your file manager allows it. Nothing is installed: it runs from where it is |
+| **1. Executable** | Once: right-click `…-linux.AppImage` › *Properties* › **Executable as Program** (or in a terminal: `chmod +x gfet-pickplot-*.AppImage`) |
+| **2. Open** | `./gfet-pickplot-*.AppImage` in a terminal, or double-click it if your file manager allows it. Nothing is installed: it runs from where it is |
 | **If it does not start** | It needs FUSE 2: `sudo apt install libfuse2` on Ubuntu 22.04 and later (`libfuse2t64` on 24.04), `sudo dnf install fuse-libs` on Fedora; without admin rights, run it with `--appimage-extract-and-run`. On Ubuntu 24.04, if it still does not start, add `--no-sandbox` |
 | **No file dialog** | If *Load raw data* opens no file dialog (remote session, minimal desktop), run it with `--xdg-portal-required-version=99` |
 | **Remove it** | Delete the file: nothing else is kept |
