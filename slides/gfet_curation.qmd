@@ -1,6 +1,6 @@
 ---
 title: "GFET PickPlot"
-subtitle: "A desktop app to label GFET transfer curves, built with Electron"
+subtitle: "A desktop app to view and label GFET transfer curves, built with Electron"
 author: "Léa Kaufmann (& Claude"
 date: 2026-12-20
 date-format: "MMMM D, YYYY"
