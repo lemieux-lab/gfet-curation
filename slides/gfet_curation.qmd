@@ -19,10 +19,10 @@ format:
 1. [**Start**](#start): download the app, install it, the home page *(slides 3–9)*
 2. [**Open and view the curves**](#open-and-view-the-curves): load data files or whole folders, group curves on the same plot *(slides 10–13)*
 3. [**Label the transfer curves**](#label-the-transfer-curves): by hand, then with a model *(slides 14–20)*
-4. [**Download, reopen, update**](#download-reopen-update): the JSON files *(slides 21–26)*
-5. [**Get a CSV summary**](#get-a-csv-summary): one row per curve, from the JSON files *(slides 27–28)*
+4. [**Download, reopen, update**](#download-reopen-update): the JSON files *(slides 21–27)*
+5. [**Get a CSV summary**](#get-a-csv-summary): one row per curve, from the JSON files *(slides 28–29)*
 
-[Summary](#summary) *(slide 29)*
+[Summary](#summary) *(slide 30)*
 
 # 1. Start
 
@@ -265,6 +265,12 @@ Drag the downloaded folder (here `labelled_example_data`), or some of its JSON f
 
 **Update** writes the new labels into the same JSON files.
 
+## Update says how many curves changed
+
+![](images/updated.png){width=76%}
+
+After **Update**, a message gives the number of curves whose label changed since the last save. It stays in view when you scroll, until you close it (✕).
+
 # 5. Get a CSV summary
 
 ## Get a CSV summary
@@ -295,5 +301,5 @@ Drag the downloaded folder (or some of its JSON files) onto the third box, **Get
 | Label | *keep* / *uncertain* / *remove*, in the tabs *uncertain*, *kept*, *removed* |
 | Model | trained on the curves labeled by hand, labels the uncertain ones, marked *model* to check; *Run the model again* after corrections re-evaluates only those |
 | Download | one JSON per data file, in `labelled_<folder>` |
-| Update | replaces *Download JSON* once the JSON files exist: writes the new labels into them |
+| Update | replaces *Download JSON* once the JSON files exist: writes the new labels into them, and says how many curves changed label |
 | CSV summary | from JSON files: one row per curve with its label (by hand or by the model); ⚠️ a snapshot: make it again after *Update* |

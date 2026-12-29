@@ -56,8 +56,9 @@ The app built is signed ad hoc (no Apple developer account): macOS asks to allow
    opened, or all downloaded): Update writes their new labels (a second copy would not be kept up to date by Update).
 5. **Update** (shown once a JSON file of this app is opened, or the JSON files downloaded): writes the labels again, in
    place and without asking, into the JSON files opened or downloaded since the app was opened (or since *Close all*).
-   It writes nothing else. The files loaded from data files, or from a JSON of the older app, have no JSON file of their
-   own yet: Download JSON them once, then Update writes to the files downloaded.
+   It writes nothing else. Its message says how many curves have another label than in their JSON file before, and stays
+   in view when the page is scrolled, until it is closed. The files loaded from data files, or from a JSON of the older
+   app, have no JSON file of their own yet: Download JSON them once, then Update writes to the files downloaded.
 
 **Get CSV summary** (home page): choose JSON files of this app, or folders of them (or drop them on the box), then where to
 save the CSV (proposed next to them, named after them: `labelled_example_data.csv` for the folder

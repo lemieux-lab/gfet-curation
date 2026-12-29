@@ -1,5 +1,5 @@
 // Remakes the app screenshots of the slides, with example_data (home, loaded, labeled, download, kept, group-sweep,
-// update, reopened, model-start, model, model-again), by driving the app's page (its preload and renderer) in a window
+// update, reopened, updated, model-start, model, model-again), by driving the app's page (its preload and renderer) in a window
 // of 1400 × 860 at 2x. The macOS dialogs and the drop-* images (the mouse dragging files) are not made here.
 //
 // From the root of the repository:
@@ -15,12 +15,13 @@ const E = path.join(ROOT, "electron");
 const DATA = path.join(ROOT, "example_data");
 const arg = process.argv.slice(2).find(a => !a.startsWith("-") && path.resolve(a) !== __filename);
 const OUT = path.resolve(arg || path.join(__dirname, "images"));
-const {loadPaths, writeJson} = require(path.join(E, "src", "files"));
+const {loadPaths, writeJson, saveInPlace} = require(path.join(E, "src", "files"));
 
 app.commandLine.appendSwitch("force-device-scale-factor", "2");
 // The calls of main.js the page needs here (no dialog: the paths are given to load-paths); the model runs in its
 // thread, as in main.js
 ipcMain.handle("load-paths", (_e, paths, kind) => loadPaths(paths, kind));
+ipcMain.handle("update", (_e, items) => saveInPlace(items));
 ipcMain.handle("sort-with-model", (_e, examples, targets) => new Promise((resolve, reject) => {
   const worker = new Worker(path.join(E, "src", "modelWorker.js"), {workerData: {examples, targets}});
   worker.once("message", m => m.error ? reject(new Error(m.error)) : resolve(m.result));
@@ -125,6 +126,13 @@ app.whenReady().then(async () => {
     await fresh(); await load(folder, "json");
     await ring("#update", true);
     await shot("reopened");
+
+    // updated: 3 more curves labeled in this page, scrolled down, then Update: its message stays under the top bar
+    for (const [k, l] of [[4, "kept"], [5, "removed"], [7, "kept"]]) await click(k, l);
+    await js("window.scrollTo(0, 330)");
+    await js(`document.getElementById("update").click()`); await sleep(500);
+    console.log("updated:", await js(`document.getElementById("msg").innerText`));
+    await shot("updated");
     fs.rmSync(json, {recursive: true, force: true});
 
     // model-start: the curves of the first 6 files labeled by hand (removed when they never pass 1 µA or rise steeply
