@@ -32,15 +32,22 @@ function changed(changedItems) {
   for (const it of changedItems) it.dirty = true;
   sendPending();
 }
+// The label each curve has in its JSON file (or had when loaded), to count at Update the curves whose label changed
+const writtenLabels = new WeakMap();
+const setWritten = its => { for (const it of its) for (const c of it.curves) writtenLabels.set(c, c.Label); };
 const allCurves = () => items.flatMap(item => item.curves.map(curve => ({item, curve})));
 const byModel = c => c.Curated_by === "model";
 
 /* ---------- Messages ---------- */
-function showMsg(html, error = false) {
+// sticky: stays in view under the top bar when the page is scrolled, until it is closed
+function showMsg(html, error = false, sticky = false) {
   $("msg").innerHTML = `<div>${html}</div><button class="close" title="Close">✕</button>`;
-  $("msg").className = error ? "msg error" : "msg"; $("msg").hidden = false;
+  $("msg").className = "msg" + (error ? " error" : "") + (sticky ? " sticky" : ""); $("msg").hidden = false;
   $("msg").querySelector(".close").onclick = () => { $("msg").hidden = true; };
 }
+// The bar of the tabs sticks below a sticky message, not under it
+new ResizeObserver(() => document.documentElement.style.setProperty("--msg-height",
+  `${$("msg").classList.contains("sticky") ? $("msg").offsetHeight : 0}px`)).observe($("msg"), {box: "border-box"});
 const htmlList = lines => "<ul>" + lines.map(l => `<li>${esc(l)}</li>`).join("") + "</ul>";
 
 /* ---------- Loading ---------- */
@@ -86,12 +93,17 @@ async function load(promise) {
       twice++;
       const n = mergeInto(old, item);
       if (n) { relabeled += n; changed([old]); }
-      if (!old.jsonFile && item.jsonFile) old.jsonFile = item.jsonFile;
+      if (!old.jsonFile && item.jsonFile) {
+        old.jsonFile = item.jsonFile;
+        const inFile = new Map(item.curves.map(c => [c.Channel, c.Label]));
+        for (const c of old.curves) if (inFile.has(c.Channel)) writtenLabels.set(c, inFile.get(c.Channel));
+      }
       // the folders of the biggest folder given win: B, then A holding B → its JSON goes to A/B/..., like the rest of A
       if (depth(item.relPath) > depth(old.relPath)) { old.relPath = uniqueRelPath(item.relPath, old); old.name = item.name; }
       continue;
     }
     item.relPath = uniqueRelPath(item.relPath);  // two files of the same name and folders, from different places
+    setWritten([item]);
     items.push(item); byKey.set(keyOf(item), item); added++; curves += item.curves.length;
   }
   let html = `Loaded ${plural(added, "file")} (${plural(curves, "curve")}).`;
@@ -163,6 +175,7 @@ $("download").onclick = async () => {
     if (r) {
       // Update now writes to these JSON files
       toDownload.forEach((it, k) => { it.jsonFile = r.files[k]; it.dirty = false; });
+      setWritten(toDownload);
       sendPending();
       showInfo();
       showMsg(`Saved ${r.files.length === 1 ? "1 JSON file" : `${r.files.length} JSON files`} in ${esc(r.folder)}` +
@@ -179,13 +192,15 @@ $("update").onclick = async () => {
   const toSave = items.filter(it => it.jsonFile), others = items.length - toSave.length;
   $("update").disabled = true;
   try {
-    const files = await window.gfet.update(toSave);
+    await window.gfet.update(toSave);
+    const relabeled = toSave.flatMap(it => it.curves).filter(c => writtenLabels.has(c) && writtenLabels.get(c) !== c.Label);
+    setWritten(toSave);
     for (const it of toSave) it.dirty = false;
     sendPending();
-    showMsg(`Updated ${files.length === 1 ? "1 JSON file" : `${files.length} JSON files`}.` + (others ? ` <b>${plural(others, "file")} ` +
+    showMsg(`<b>JSON updated: ${plural(relabeled.length, "curve")} changed label</b>` + (others ? `. <b>${plural(others, "file")} ` +
       `${others === 1 ? "has" : "have"} no JSON file yet</b> (loaded from data files, or from a JSON of the older app): ` +
-      "use <b>Download JSON</b> for them." : ""));
-  } catch (e) { showMsg("Not updated: " + esc(e.message), true); }
+      "use <b>Download JSON</b> for them." : ""), false, true);
+  } catch (e) { showMsg("Not updated: " + esc(e.message), true, true); }
   $("update").disabled = false;
 };
 
