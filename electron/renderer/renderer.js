@@ -14,6 +14,7 @@ const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
 let items = [];                   // one per data file: {input, name, relPath, sourceFile, header, curves}
 let tab = "uncertain", tabCurves = [], page = 0;  // the curves of the tab, fixed when it is opened
+let places = {};  // where each tab was left: {tab: {here, after}}, the curves of its page and of the next pages
 // item.dirty: its labels changed since its JSON was last written (or since it was loaded)
 
 // What is not written yet, one line each, or "" when everything is: shown before closing the app or Close all
@@ -158,7 +159,7 @@ document.addEventListener("drop", e => e.preventDefault());
 $("clear").onclick = () => {
   const pending = pendingText();
   if (pending && !confirm(`Not written yet:\n\n${pending}\n\nThese labels will be lost. Close all anyway?`)) return;
-  items = []; lastExamples = null; sendPending(); $("msg").hidden = true; showInfo();
+  items = []; places = {}; lastExamples = null; sendPending(); $("msg").hidden = true; showInfo();
 };
 
 /* ---------- Download: one JSON per data file ---------- */
@@ -240,6 +241,22 @@ function openTab(t) {
   showFields(); makeGroups(); showPage();
 }
 
+// A click on another tab: opens it where it was left. The place is kept as curves, not as a page number: the tab lists
+// again its curves when it opens, so the same number could skip curves never seen. A click on the open tab: page 1.
+function switchTab(t) {
+  if (t === tab) return openTab(t);
+  const end = (page + 1) * perPage();
+  places[tab] = page && {here: groups.slice(page * perPage(), end).flat(), after: groups.slice(end).flat()};
+  openTab(t);
+  if (!places[t]) return;
+  const still = xs => xs.map(x => x.curve).filter(c => c.Label === t);
+  const here = still(places[t].here);
+  // the middle curve of the page left (its page number hardly moves), or the next one if none is still in the tab
+  const curve = here[Math.floor(here.length / 2)] || still(places[t].after)[0];
+  page = curve ? Math.floor(groups.findIndex(g => g.some(x => x.curve === curve)) / perPage()) : nPages() - 1;
+  showPage();
+}
+
 // The plots of the tab: the curves with the same values of the checked fields AND the same sweep, in their order
 function makeGroups() {
   if (!groupBy.length) { groups = tabCurves.map(x => [x]); return; }
@@ -273,7 +290,7 @@ function showTabs() {
   for (const {curve} of allCurves()) { counts[curve.Label]++; model[curve.Label] += byModel(curve); }
   $("tabs").innerHTML = LABELS.map(l => `<button class="${l}${l === tab ? " on" : ""}" data-l="${l}">${l} ` +
     `(${counts[l]}${model[l] ? ` · ${model[l]} by the model` : ""})</button>`).join("");
-  $("tabs").querySelectorAll("button").forEach(b => b.onclick = () => openTab(b.dataset.l));
+  $("tabs").querySelectorAll("button").forEach(b => b.onclick = () => switchTab(b.dataset.l));
   showModelButton();
 }
 
@@ -383,6 +400,7 @@ $("model").onclick = async () => {
       `${unsure ? `${plural(unsure, "curve")} less than 70% sure. ` : ""}` +
       "Check its labels in the kept and removed tabs: the curves labeled by the model come first, the least sure first. " +
       "Correct the wrong ones, then <b>Run the model again</b>: it re-evaluates only the curves it labeled.");
+    places = {};  // the order of the tabs changed: each opens on its least sure curves
     openTab(kept ? "kept" : "removed");
   } catch (e) { showMsg("The model could not run: " + esc(e.message), true); }
   $("model").disabled = false;

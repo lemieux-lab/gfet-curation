@@ -30,7 +30,8 @@ The app built is signed ad hoc (no Apple developer account): macOS asks to allow
    order), or as a data file and as its JSON. Its JSON goes into the folders of the biggest folder given (B, then A
    holding B: `A/B/...`, like the rest of A). Its labels are merged curve by curve: a label by hand wins over one by
    the model, which wins over uncertain.
-2. Label the curves: the tabs *uncertain* / *kept* / *removed* list the curves of each label. To see several curves
+2. Label the curves: the tabs *uncertain* / *kept* / *removed* list the curves of each label. Going back to a tab
+   opens it on the page where it was left; a click on the open tab goes to its page 1. To see several curves
    on one plot, check the fields they must share: *Channel*, *Date* (and *PBS_concentration*, *Soaking_time* when the
    files have them). *Gate voltage sweep* is always checked: only curves with the same sweep (same voltages, within
    1 mV) go on the same plot. Each curve of a plot has its colour and its own labels; a removed one fades.
